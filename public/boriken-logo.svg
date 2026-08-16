@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title desc">
+<title id="title">Borikèn emblem</title><desc id="desc">Golden circular Borikèn emblem with ocean wave, mountains and sun</desc>
+<defs>
+ <radialGradient id="gold" cx="35%" cy="25%"><stop stop-color="#fff0a3"/><stop offset=".35" stop-color="#d7a928"/><stop offset=".75" stop-color="#8a5a05"/><stop offset="1" stop-color="#f1cf5d"/></radialGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#062e4d"/><stop offset=".65" stop-color="#087e86"/><stop offset="1" stop-color="#8ddbd1"/></linearGradient>
+ <linearGradient id="wave" x2="1" y2="1"><stop stop-color="#013c46"/><stop offset=".5" stop-color="#05958c"/><stop offset="1" stop-color="#a9eee1"/></linearGradient>
+ <path id="topArc" d="M 85 300 A 215 215 0 0 1 515 300"/>
+ <clipPath id="inner"><circle cx="300" cy="300" r="209"/></clipPath>
+ <filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".45"/></filter>
+</defs>
+<circle cx="300" cy="300" r="287" fill="url(#gold)" filter="url(#shadow)"/>
+<circle cx="300" cy="300" r="270" fill="#06473f" stroke="#f6d76a" stroke-width="6"/>
+<circle cx="300" cy="300" r="231" fill="none" stroke="#c99016" stroke-width="26" stroke-dasharray="5 8"/>
+<circle cx="300" cy="300" r="215" fill="url(#sky)" stroke="#f3ce55" stroke-width="8"/>
+<g clip-path="url(#inner)">
+ <circle cx="368" cy="176" r="42" fill="#ffe770" stroke="#bd8614" stroke-width="7"/>
+ <g stroke="#f6d65a" stroke-width="5" opacity=".8">
+  <path d="M368 112v-31M368 240v31M304 176h-31M432 176h31M323 131l-23-23M413 221l23 23M323 221l-23 23M413 131l23-23"/>
+ </g>
+ <path d="M240 368 354 241 470 376Z" fill="#075444"/><path d="M302 345 404 273 534 413Z" fill="#063e42"/>
+ <path d="M331 267 355 241 379 268 360 260 349 278Z" fill="#8dd285"/>
+ <path d="M-15 430C65 330 114 297 190 315c-57 21-87 55-83 93 5-39 58-70 105-63 71 12 102 83 180 97-98 1-136-40-186-37-65 4-102 62-135 130Z" fill="url(#wave)"/>
+ <path d="M-8 450c70-92 136-128 214-94-52-3-96 19-113 66 33-37 77-52 119-36 48 19 87 71 178 73-95 28-157-27-203-21-56 7-99 50-134 91Z" fill="none" stroke="#d9fff6" stroke-width="17" stroke-linecap="round"/>
+ <path d="M230 467c88 34 172 19 269-33M183 503c114 38 227 25 337-23" fill="none" stroke="#baf4e8" stroke-width="8" opacity=".75"/>
+</g>
+<g fill="#07877c" stroke="#f1ca50" stroke-width="7">
+ <circle cx="300" cy="47" r="25"/><circle cx="553" cy="300" r="25"/><circle cx="300" cy="553" r="25"/><circle cx="47" cy="300" r="25"/>
+</g>
+<text fill="#ffe77c" font-family="Georgia,serif" font-size="48" font-weight="700" letter-spacing="12">
+ <textPath href="#topArc" startOffset="50%" text-anchor="middle">BORIKÈN</textPath>
+</text>
+<circle cx="300" cy="300" r="287" fill="none" stroke="#f7da70" stroke-width="7"/>
+</svg>
