@@ -42,7 +42,7 @@
 @media(max-width:900px){nav>a{display:none}.menu-panel{left:auto;right:0}.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.about{grid-template-columns:1fr}.selectors{grid-template-columns:1fr 1fr}.arrow{display:none}.selectors button{grid-column:1/-1}.contact{align-items:flex-start;flex-direction:column}}
 @media(max-width:600px){header{padding:0 12px}.brand span{display:none}.language{flex:1;margin-left:12px}.language select{max-width:none;width:100%}.hero{padding:55px 22px}.hero-card{box-shadow:12px 12px 0 #d9c391}.section{padding:70px 20px}.selectors{grid-template-columns:1fr;padding:22px}.selectors button{grid-column:auto}}
 </style>
-</head>
+<link rel="stylesheet" href="public/site-tools.css"></head>
 <body>
 <header>
 <a class="brand" href="#top"><img src="public/boriken-original-logo.svg" alt="Borikèn emblem"><span><b>Carlos Olivencia</b><small>Professional Services</small></span></a>
@@ -70,5 +70,5 @@ const from=document.getElementById("from"),to=document.getElementById("to");name
 document.getElementById("request").onclick=()=>{location.href="mailto:cogaston@carlosolivencia.com?subject="+encodeURIComponent("Translation request: "+from.value+" to "+to.value)+"&body="+encodeURIComponent("Hello Carlos,\n\nI need a translation from "+from.value+" to "+to.value+".\n\nDocument/details:")};
 function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false,layout:google.translate.TranslateElement.InlineLayout.SIMPLE},"google_translate_element");}
 </script>
-<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
-</body></html>
+
+<script src="public/site-tools.js" defer></script></body></html>
