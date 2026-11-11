@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekly Tax Desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#192c28;font:15px system-ui,sans-serif}header{background:#142e28;color:#fff;padding:24px max(5vw,20px) 38px}nav{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}nav a{color:#d5e4db;margin-right:18px}h1{font:normal clamp(36px,6vw,66px) Georgia;margin:35px 0 8px;letter-spacing:-.04em}header p{color:#c1d6cb;margin:0}main{max-width:1500px;margin:auto;padding:28px max(4vw,16px) 55px}.card{background:white;border:1px solid #dce4df;border-radius:14px;padding:22px;margin-bottom:18px}h2{margin:0 0 8px;font-size:23px}p{line-height:1.5}.muted{color:#536760}.bar,.filters,.tabs{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.bar{justify-content:space-between}.filters{background:#f3f6f4;padding:12px;border-radius:9px;margin:14px 0}.tabs{margin-top:18px}button,input,select,textarea{font:inherit;border:1px solid #afc2b7;border-radius:7px;padding:8px;background:#fff;color:inherit}button{cursor:pointer;font-weight:600}button.primary,button[aria-pressed=true]{background:#21624c;color:white;border-color:#21624c}label{display:grid;gap:5px;font-size:13px;font-weight:600}table{width:100%;border-collapse:collapse;min-width:1000px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #e0e8e3;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf1ec;font-size:12px}td{max-width:220px}.scroll{overflow:auto}.empty{text-align:center;padding:32px;color:#536760}.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px}.task{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:15px;font-weight:400}a{color:#185844}dialog{border:1px solid #afc2b7;border-radius:14px;width:min(580px,95vw);max-height:90vh;padding:22px}dialog::backdrop{background:#142e2899}form{display:grid;gap:10px}textarea{min-height:65px}footer{color:#536760}@media(max-width:700px){.lower{grid-template-columns:1fr}.card{padding:14px}}
+</style>
+<header><nav><strong>WEEKLY TAX DESK</strong><span><a href="/">Carlos Olivencia Home</a><a href="#updates">Updates</a><a href="#checklist">Checklist</a><a href="#sources">Sources</a></span></nav><h1>Weekly tax updates</h1><p>IRS and New York State · Tax preparer dashboard</p></header>
+<main><section class="card" id="updates"><div class="bar"><div><h2>Update register</h2><label>Review week starting<input type="date" id="week" required></label></div><button class="primary" id="add">+ Add update</button></div>
+<div class="tabs" id="tabs" aria-label="Update views"></div>
+<div class="filters"><label>Agency<select id="agencyFilter"></select></label><label>Topic<select id="topicFilter"></select></label><label>Status<select id="statusFilter"></select></label><label>Effective from<input type="date" id="from"></label><label>Effective through<input type="date" id="through"></label><button id="clear">Clear filters</button></div>
+<p class="muted" id="count" aria-live="polite"></p><div class="scroll" tabindex="0" aria-label="Update table"><table><thead><tr><th>Agency / topic</th><th>What changed</th><th>Status</th><th>Effective date</th><th>Affected taxpayers or software</th><th>Official IRS or NYS source</th><th>Recommended action</th><th>Edit</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="lower"><section class="card" id="checklist"><div class="bar"><h2>Weekly checklist</h2><button id="reset">Reset week</button></div><p class="muted">Completion is tracked separately for each review week.</p><div id="tasks"></div></section>
+<section class="card" id="sources"><h2>Official sources</h2><p class="muted">Use agency guidance to verify the change and vendor documentation to confirm software support.</p><ul>
+<li><a href="https://www.irs.gov/tax-professionals">IRS Tax Professionals</a></li>
+<li><a href="https://www.irs.gov/e-file-providers/modernized-e-file-mef-status">IRS Modernized e-File status</a></li>
+<li><a href="https://www.tax.ny.gov/pit/efile/efile_mandate_for_individuals.htm">NYS individual e-file requirement</a></li>
+<li><a href="https://www.tax.ny.gov/online/taxpro-acct-reqs.htm">NYS Tax Professional Online Services</a></li>
+</ul></section></div><footer>Entries and checklist progress are saved in this browser. Add verified changes as part of your weekly review.</footer></main>
+<dialog id="editor"><form id="form"><h2 id="editorTitle"></h2><label>Agency<select name="agency"></select></label><label>Topic<select name="topic"></select></label><label>What changed<textarea name="change" required></textarea></label><label>Status<select name="status"></select></label><label>Effective date<input type="date" name="effective"></label><label>Affected taxpayers or software<input name="affected" placeholder="For example, Drake, ProConnect, or a filer group"></label><label>Official IRS or NYS source URL<input type="url" name="source"></label><label>Recommended action<textarea name="action"></textarea></label><div class="bar"><button type="button" id="cancel">Cancel</button><button type="button" id="remove">Delete update</button><button class="primary">Save update</button></div></form></dialog>
+<script>
+const get = id => document.getElementById(id);
+const agencies = ['IRS', 'New York State'];
+const topics = ['Tax laws', 'Filing requirements', 'E-file procedures', 'Deadlines', 'Drake & ProConnect'];
+const statuses = ['Proposed', 'Enacted', 'Final guidance', 'Tentative'];
+const checklist = [
+  'Review IRS and NYS guidance for material changes.',
+  'Verify status, effective date, and affected filers.',
+  'Review e-file procedures and confirm filing deadlines.',
+  'Check Drake and ProConnect for form availability and e-file support.',
+  'Update office procedures and flag affected returns for follow-up.'
+];
+const key = 'weekly-tax-desk-v1';
+let state = JSON.parse(localStorage.getItem(key) || '{"updates":[],"checks":{}}');
+const save = () => localStorage.setItem(key, JSON.stringify(state));
+const form = get('form');
+let view = '', editing = null;
+function options(select, values, label) {
+  select.replaceChildren(new Option(label, ''), ...values.map(value => new Option(value, value)));
+}
+for (const [field, values] of Object.entries({agency:agencies, topic:topics, status:statuses})) {
+  options(get(field+'Filter'), values, 'All');
+  options(form.elements.namedItem(field), values, '—');
+}
+const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date());
+const monday = new Date(today+'T12:00:00Z');
+monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay()+6)%7);
+get('week').value = state.week || monday.toISOString().slice(0,10);
+function button(label, handler) {
+  const element = document.createElement('button');
+  element.type = 'button'; element.textContent = label; element.onclick = handler;
+  return element;
+}
+function openEditor(row) {
+  editing = row;
+  form.reset();
+  form.elements.namedItem("source").setCustomValidity("");
+  for (const field of new FormData(form).keys()) {
+    form.elements.namedItem(field).value = row?.[field] || '';
+  }
+  if (!row) form.elements.namedItem('topic').value = view;
+  get('editorTitle').textContent = row ? 'Edit update' : 'Add update';
+  get('remove').hidden = !row;
+  get('editor').showModal();
+}
+function render() {
+  const week = get('week').value;
+  get('add').disabled = !week;
+  const filters = ['agency','topic','status'];
+  const from = get('from').value, through = get('through').value;
+  const all = state.updates.filter(row => row.week === week);
+  const visible = all.filter(row => (!view || row.topic === view) &&
+    filters.every(field => !get(field+'Filter').value || get(field+'Filter').value === row[field]) &&
+    (!from || row.effective >= from) && (!through || (row.effective && row.effective <= through)));
+  get('count').textContent = visible.length+' of '+all.length+' updates for this week';
+  const body = get('rows');
+  body.replaceChildren();
+  for (const row of visible) {
+    const tr = body.insertRow();
+    for (const value of [[row.agency,row.topic].filter(Boolean).join(' / '),row.change,row.status,row.effective,row.affected]) {
+      tr.insertCell().textContent = value || '';
+    }
+    const source = tr.insertCell();
+    if (row.source) {
+      const link = document.createElement('a');
+      link.href = row.source; link.textContent = 'Official source'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      source.append(link);
+    }
+    tr.insertCell().textContent = row.action;
+    tr.insertCell().append(button('Edit', () => openEditor(row)));
+  }
+  if (!visible.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 8; cell.className = 'empty';
+    cell.textContent = all.length ? 'No updates match these filters.' : 'No updates recorded for this review week.';
+  }
+  get('tasks').replaceChildren(...checklist.map((task,index) => {
+    const label = document.createElement('label'); label.className = 'task';
+    const input = document.createElement('input'); input.type = 'checkbox';
+    input.checked = !!state.checks[week]?.[index]; input.disabled = !week;
+    input.onchange = () => { (state.checks[week] ||= {})[index] = input.checked; save(); };
+    label.append(input, task); return label;
+  }));
+}
+for (const topic of ['',...topics]) {
+  const tab = button(topic || 'All updates', () => {
+    view = topic;
+    get('topicFilter').value = '';
+    for (const item of get('tabs').children) item.setAttribute('aria-pressed',item === tab);
+    render();
+  });
+  tab.setAttribute('aria-pressed', !topic);
+  get('tabs').append(tab);
+}
+get('week').onchange = () => { state.week = get('week').value; save(); render(); };
+const filterIds = ['agencyFilter','topicFilter','statusFilter','from','through'];
+for (const id of filterIds) get(id).onchange = () => {
+  if (id === 'topicFilter') {
+    view = '';
+    [...get('tabs').children].forEach((tab,i) => tab.setAttribute('aria-pressed',i === 0));
+  }
+  render();
+};
+get('clear').onclick = () => { for (const id of filterIds) get(id).value = ''; get('tabs').firstElementChild.click(); };
+get('reset').onclick = () => { delete state.checks[get('week').value]; save(); render(); };
+get('add').onclick = () => openEditor(null);
+get('cancel').onclick = () => get('editor').close();
+get('remove').onclick = () => {
+  if (!confirm('Delete this update?')) return;
+  state.updates = state.updates.filter(row => row.id !== editing.id);
+  save(); get('editor').close(); render();
+};
+const sourceInput = form.elements.namedItem('source');
+sourceInput.oninput = () => sourceInput.setCustomValidity('');
+form.onsubmit = event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(form));
+  if (fields.source) {
+    const url = new URL(fields.source);
+    if (url.protocol !== 'https:' || !/(^|\.)(irs\.gov|tax\.ny\.gov)$/.test(url.hostname)) {
+      sourceInput.setCustomValidity('Enter an official HTTPS link from irs.gov or tax.ny.gov.');
+      sourceInput.reportValidity(); return;
+    }
+  }
+  if (editing) Object.assign(editing, fields);
+  else state.updates.push({...fields, id:crypto.randomUUID(), week:get('week').value});
+  save(); get('editor').close(); render();
+};
+render();
+</script></html>
