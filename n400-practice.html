@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>N-400 Interview Practice | Carlos Olivencia</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#172f29;font:16px system-ui,sans-serif}header{background:#173e34;color:white;padding:22px max(5vw,20px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}main{max-width:1120px;margin:auto;padding:42px 22px}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(36px,6vw,64px);margin:8px 0}h2{font-size:clamp(24px,4vw,38px);line-height:1.2}small,.muted{color:#4b625a}nav,.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}nav{margin:25px 0 15px}button,select,input,textarea{font:inherit;border:1px solid #a5b7ad;border-radius:8px;padding:10px;background:white;color:inherit}button{cursor:pointer}button.active,button.primary{background:#205846;color:white;border-color:#205846}button:disabled{opacity:.45;cursor:default}section{background:white;border:1px solid #dae1d7;border-radius:16px;padding:clamp(17px,4vw,36px);margin-bottom:20px}textarea{width:100%;min-height:82px;display:block;margin:8px 0 14px}aside{padding:14px;background:#edf5ef;border-radius:8px;margin:14px 0}label{display:block;margin:10px 0}summary{cursor:pointer}footer{line-height:2}a{color:#205846}progress{width:100%;accent-color:#205846}button:focus-visible,a:focus-visible{outline:3px solid #c17733;outline-offset:3px}[hidden]{display:none!important}
+</style>
+<header><a href="index.html" style="color:white">Carlos Olivencia · Home</a><span>English practice · Español para el preparador</span></header><main>
+<small>FORM N-400 · GUIDED PRACTICE</small><h1>Naturalization interview practice</h1><p>Work through one prompt at a time. Give the client time to finish before checking the answer.</p>
+<div class="row"><label>Client <select id="client" aria-label="Client"></select></label><form id="newClient" class="row"><input id="alias" aria-label="Client nickname" maxlength="40" required placeholder="Client nickname"><button>Add client</button></form></div>
+<small>Use nicknames. Progress, edits, and pending topics stay in this browser. Practice answers are cleared when you leave a prompt.</small>
+<nav id="nav" aria-label="Practice sections"></nav><section id="panel"></section>
+<footer><a href="https://www.uscis.gov/n-400">Form N-400</a> · <a href="https://www.uscis.gov/citizenship/find-study-materials-and-resources">USCIS study materials</a> · <a href="https://www.uscis.gov/policy-manual/volume-12-part-j-chapter-2">Official Oath of Allegiance</a></footer></main>
+<script>
+const categories=['Reading','Writing','Speaking','Civics','Oath','Pronunciation'];
+const samples=[
+['Reading','Who was George Washington?','Read the sentence aloud.','¿Quién fue George Washington?','Lea la oración en voz alta.'],
+['Reading','Where is the White House?','Read the whole sentence aloud.','¿Dónde está la Casa Blanca?','Lea la oración completa en voz alta.'],
+['Writing','Listen, then write the sentence.','The President lives in the White House.','Escuche y escriba la oración.','El presidente vive en la Casa Blanca.'],
+['Writing','Listen, then write the sentence.','Citizens can vote.','Escuche y escriba la oración.','Los ciudadanos pueden votar.'],
+['Speaking','Why do you want to become a U.S. citizen?','Answer in your own words.','¿Por qué quiere hacerse ciudadano de Estados Unidos?','Responda con sus propias palabras.'],
+['Speaking','Have you traveled outside the United States since becoming a permanent resident?','Answer truthfully and review dates against your records.','¿Ha viajado fuera de Estados Unidos desde que se hizo residente permanente?','Responda con la verdad y verifique las fechas.'],
+['Speaking','How did you become a permanent resident?','Describe how you qualified using your own facts.','¿Cómo obtuvo la residencia permanente?','Explique cómo calificó según su situación.'],
+['Civics','What is the supreme law of the land?','The Constitution.','¿Cuál es la ley suprema del país?','La Constitución.'],
+['Civics','What are the two parts of the U.S. Congress?','The Senate and House of Representatives.','¿Cuáles son las dos cámaras del Congreso?','El Senado y la Cámara de Representantes.'],
+['Civics','Who was the first President?','George Washington.','¿Quién fue el primer presidente?','George Washington.'],
+['Civics','What ocean is on the East Coast of the United States?','The Atlantic Ocean.','¿Qué océano está en la costa este de Estados Unidos?','El océano Atlántico.'],
+['Civics','What is one right in the First Amendment?','Freedom of speech is one example.','¿Cuál es un derecho de la Primera Enmienda?','La libertad de expresión es un ejemplo.'],
+['Oath','I hereby declare, on oath,','Repeat the opening clause.','Por la presente declaro bajo juramento','Repita la frase inicial.'],
+['Oath','that I absolutely and entirely renounce and abjure all allegiance and fidelity to any foreign prince, potentate, state, or sovereignty, of whom or which I have heretofore been a subject or citizen;','Repeat the renunciation clause.','que renuncio por completo a toda lealtad y fidelidad a cualquier príncipe, potentado, Estado o soberanía extranjera de la que antes haya sido súbdito o ciudadano','Repita la cláusula de renuncia.'],
+['Oath','that I will support and defend the Constitution and laws of the United States of America against all enemies, foreign and domestic;','Repeat the clause at your own pace.','que apoyaré y defenderé la Constitución y las leyes de Estados Unidos de América contra todos los enemigos, extranjeros y nacionales','Repita la cláusula a su ritmo.'],
+['Oath','that I will bear true faith and allegiance to the same;','Repeat the clause about allegiance.','que les profesaré verdadera fe y lealtad','Repita la cláusula sobre lealtad.'],
+['Oath','that I will bear arms on behalf of the United States when required by the law;','Repeat “bear arms” slowly.','que tomaré las armas en nombre de Estados Unidos cuando la ley lo exija','Repita «bear arms» lentamente.'],
+['Oath','that I will perform noncombatant service in the Armed Forces of the United States when required by the law;','Repeat the clause about noncombatant service.','que prestaré servicio no combatiente en las Fuerzas Armadas de Estados Unidos cuando la ley lo exija','Repita la cláusula de servicio no combatiente.'],
+['Oath','that I will perform work of national importance under civilian direction when required by the law;','Repeat the clause about civilian-directed work.','que realizaré trabajo de importancia nacional bajo dirección civil cuando la ley lo exija','Repita la cláusula sobre trabajo bajo dirección civil.'],
+['Oath','and that I take this obligation freely, without any mental reservation or purpose of evasion; so help me God.','Repeat the closing clause.','y que asumo libremente esta obligación, sin reserva mental ni intención de evadirla. Que Dios me ayude.','Repita la cláusula final.'],
+['Pronunciation','bear arms','BAIR ARMZ · Say “I will bear arms.”','Tomar o portar armas','Repita la frase despacio.'],
+['Pronunciation','foreign','FOR-in · Say “foreign and domestic.”','Extranjero','El acento cae en la primera sílaba.'],
+['Pronunciation','fraudulent','FRAW-juh-lunt · Say “a fraudulent document.”','Fraudulento','El acento cae en la primera sílaba.'],
+['Pronunciation','genocide','JEN-uh-side · Say “genocide.”','Genocidio','El acento cae en la primera sílaba.'],
+['Pronunciation','sabotage','SAB-uh-tahzh · Say “sabotage.”','Sabotaje','El sonido final es como el de “vision”.']
+];
+const defaults=samples.map(([category,q,a,es,ae],i)=>({id:'seed-'+i,category,q,a,es,ae,status:'Practice'}));
+const key='n400-practice-v1';
+const fresh={bank:defaults,clients:{demo:{name:'Practice client',results:{},topics:[]}},selected:'demo'};
+let state;
+try{state=JSON.parse(localStorage.getItem(key))||fresh;}catch{state=fresh;}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));}catch{alert('This browser could not save changes.');}};
+const el=id=>document.getElementById(id);
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let view='Reading', index=0, answered=false;
+const panel=el('panel');
+const list=()=>state.bank.filter(q=>q.category===view);
+const current=()=>state.clients[state.selected];
+function sound(text,rate=.8){
+ if(!text)return;
+ if(!('speechSynthesis' in window)){alert('Audio is unavailable in this browser. The preparer can read the prompt aloud.');return;}
+ speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=rate;speechSynthesis.speak(utterance);
+}
+function bind(id,fn){el(id).onclick=fn;}
+function change(tab){window.speechSynthesis?.cancel();view=tab;index=0;answered=false;render();}
+function render(){
+ el('client').innerHTML=Object.entries(state.clients).map(([id,c])=>'<option value="'+id+'">'+escape(c.name)+'</option>').join('');
+ el('client').value=state.selected;
+ const tabs=[...categories,'Question bank','Client progress'];
+ el('nav').innerHTML=tabs.map(t=>'<button aria-pressed="'+(t===view)+'" class="'+(t===view?'active':'')+'">'+t+'</button>').join('');
+ [...el('nav').children].forEach((b,i)=>b.onclick=()=>change(tabs[i]));
+ if(view==='Question bank'){bank();return;}
+ if(view==='Client progress'){progress();return;}
+ const items=list(), item=items[index];
+ if(!item){panel.innerHTML='<h2>'+view+' complete</h2><p>'+ (items.length?'Review this client’s progress or repeat the section.':'Add prompts in the question bank.')+'</p><div class="row"><button id="restart">Repeat section</button><button id="results">Client progress</button></div>';bind('restart',()=>change(view));bind('results',()=>change('Client progress'));return;}
+ const writing=view==='Writing';
+ panel.innerHTML='<small>'+view.toUpperCase()+' · '+(index+1)+' OF '+items.length+(item.status==='Tentative'?' · TENTATIVE':'')+'</small><progress aria-label="Section progress" value="'+index+'" max="'+items.length+'"></progress><h2>'+escape(item.q)+'</h2><div class="row"><button id="listen">'+(writing?'Play dictation':'Listen')+'</button><button id="slow">Repeat slowly</button></div><label for="reply">'+(writing?'Write what you hear':'Type a response or answer aloud')+'</label><textarea id="reply"></textarea><button id="answer" class="primary">Client has answered</button><div id="review" hidden><aside><strong>Answer or coaching note</strong><p>'+escape(item.a)+'</p></aside><div class="row"><button id="retry">Repeat this prompt</button><button id="again">Needs review · Next</button><button id="done" class="primary">Completed · Next</button></div></div><details><summary>Español para el preparador</summary><p>'+escape(item.es)+'</p><p id="spanishAnswer" hidden>'+escape(item.ae)+'</p></details>';
+ bind('listen',()=>sound(writing?item.a:item.q,.9));bind('slow',()=>sound(writing?item.a:item.q,.65));
+ bind('answer',()=>{answered=true;el('review').hidden=false;el('spanishAnswer').hidden=false;el('answer').disabled=true;el('done').focus();});
+ bind('retry',()=>{answered=false;render();});
+ function next(result){if(!answered)return;current().results[item.id]=result;save();window.speechSynthesis?.cancel();index++;answered=false;render();panel.querySelector('h2').tabIndex=-1;panel.querySelector('h2').focus();}
+ bind('again',()=>next('Needs review'));bind('done',()=>next('Completed'));
+}
+function bank(){
+ panel.innerHTML='<h2>Question bank</h2><p>Starter practice prompts. Use Tentative for details that still need confirmation.</p><label>Prompt <select id="entry"><option value="">Add a prompt</option>'+state.bank.map(q=>'<option value="'+q.id+'">'+escape(q.category+' · '+q.q)+'</option>').join('')+'</select></label><form id="edit"><label>Section <select name="category">'+categories.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>English prompt<textarea name="q" required></textarea></label><label>English answer or coaching note<textarea name="a"></textarea></label><label>Pregunta en español<textarea name="es"></textarea></label><label>Respuesta o nota en español<textarea name="ae"></textarea></label><label>Status <select name="status"><option>Practice</option><option>Tentative</option></select></label><button class="primary">Save prompt</button> <button type="button" id="remove" hidden>Delete prompt</button> <span id="saved" role="status"></span></form>';
+ const form=el('edit'), entry=el('entry');
+ entry.onchange=()=>{form.reset();const q=state.bank.find(x=>x.id===entry.value);if(q)for(const name of ['category','q','a','es','ae','status'])form.elements[name].value=q[name];el('remove').hidden=!q;el('saved').textContent='';};
+ form.onsubmit=e=>{e.preventDefault();const id=entry.value||crypto.randomUUID();const q={id,...Object.fromEntries(new FormData(form))};if(!q.q.trim())return;const i=state.bank.findIndex(x=>x.id===id);if(i<0)state.bank.push(q);else state.bank[i]=q;save();bank();el('entry').value=id;el('entry').onchange();el('saved').textContent='Saved.';};
+ bind('remove',()=>{if(!confirm('Delete this practice prompt?'))return;state.bank=state.bank.filter(x=>x.id!==entry.value);save();bank();});
+}
+function progress(){
+ const c=current();
+ panel.innerHTML='<h2>'+escape(c.name)+' · Progress</h2>'+categories.map(category=>{const prompts=state.bank.filter(q=>q.category===category);const done=prompts.filter(q=>c.results[q.id]==='Completed').length;const review=prompts.filter(q=>c.results[q.id]==='Needs review');return '<p><strong>'+category+'</strong> · '+done+' / '+prompts.length+' completed · '+review.length+' to review'+(review.length?'<br>'+review.map(q=>escape(q.q)).join('<br>'):'')+'</p>';}).join('')+'<h3>Pending topics</h3><p>Mark unconfirmed details as tentative until verified.</p><form id="topic" class="row"><input name="text" aria-label="Pending topic" placeholder="e.g. Confirm applicable civics test" required maxlength="200"><select name="status" aria-label="Topic status"><option>Tentative</option><option>Pending</option></select><button>Add topic</button></form><ul>'+c.topics.map((t,i)=>'<li><label><input type="checkbox" data-topic="'+i+'" '+(t.done?'checked':'')+'> '+escape(t.text)+' · '+(t.done?'Resolved':escape(t.status))+'</label></li>').join('')+'</ul>';
+ el('topic').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!data.text.trim())return;c.topics.push(data);save();progress();};
+ panel.querySelectorAll('[data-topic]').forEach(box=>box.onchange=()=>{c.topics[box.dataset.topic].done=box.checked;save();progress();});
+}
+el('client').onchange=e=>{state.selected=e.target.value;save();change(view);};
+el('newClient').onsubmit=e=>{e.preventDefault();const name=el('alias').value.trim();if(!name)return;const id=crypto.randomUUID();state.clients[id]={name,results:{},topics:[]};state.selected=id;el('alias').value='';save();change(view);};
+render();
+</script></html>
