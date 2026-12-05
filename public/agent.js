@@ -20,29 +20,23 @@ box.innerHTML='<div class="ai-head"><div class="ai-face">'+AVATAR+'</div><div cl
 document.body.append(open,box);
 if(PHOTOS){box.append(el("p",{className:"ai-credit",innerHTML:"Stock model photo, not a staff member. "+CREDIT}));document.body.append(el("p",{id:"aiCredit",className:"notranslate",innerHTML:CREDIT}))}
 const $=s=>box.querySelector(s),log=$(".ai-log"),input=$("input");
-/* Moves a still photo while the assistant talks: lips, arms, walking on the spot. */
-const RIG={ /* m: mouth x,y,half-width · c: leg centre · h: two hands (fractions of the photo) · w: walks · f,up: face circle */
-7:{m:[.641,.120,.040],c:.46,h:[[.34,.27],[.73,.30]],w:1},
-8:{m:[.506,.105,.051],c:.49,h:[[.83,.30],[-1,-1]],w:1},
-9:{m:[.505,.158,.054],c:.50,h:[[.09,.41],[.52,.38]],w:0,f:.25,up:.17}};
+/* Gentle, natural motion for a still photo: slow body sway, breathing and small lip movement. Arms and legs are never bent. */
+const RIG={ /* m: mouth x,y,half-width (fractions of the photo) · s: mouth slant · f,up: face circle */
+7:{m:[.6446,.1182,.039],s:-.27},
+8:{m:[.5033,.1059,.052],s:0},
+9:{m:[.5065,.1575,.048],s:-.08,f:.25,up:.17}};
 const REST=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?0:1;
 const VS="attribute vec2 a;varying vec2 v;uniform vec4 view;void main(){v=view.xy+vec2((a.x+1.)*.5,(1.-a.y)*.5)*view.zw;gl_Position=vec4(a,0.,1.);}";
-const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform vec2 size,hand0,hand1;uniform vec3 mouth;uniform float leg,walk,t,amp,lips,idle;
-float bump(vec2 p,vec2 c,float r){vec2 q=p-c;return exp(-dot(q,q)/(r*r));}
-void main(){float W=size.x,H=size.y;vec2 p=v*size,s=p;
-float step_=sin(t*5.2);float side=smoothstep(leg*W-.07*W,leg*W+.07*W,p.x);
-float low=smoothstep(.50,.93,v.y);float lift=mix(max(step_,0.),max(-step_,0.),side)*.042*H*low*amp*walk;
-s.y+=lift;s.x+=(side*2.-1.)*lift*.22*sin(3.1416*clamp((v.y-.5)/.46,0.,1.));
-float upper=1.-smoothstep(.50,.96,v.y);
-s.y+=abs(step_)*.007*H*upper*amp;s.x-=sin(t*5.2)*.016*W*upper*amp;
-vec2 g0=vec2(sin(t*2.9)*.022,sin(t*4.1+1.)*.034)*H*amp,g1=vec2(sin(t*3.3+2.)*.025,sin(t*3.7+3.4)*.037)*H*amp;
-float rest=idle*(1.-amp);g0+=vec2(sin(t*1.3)*.007,sin(t*1.7+1.)*.011)*H*rest;g1+=vec2(sin(t*1.5+2.)*.007,sin(t*1.9+3.4)*.011)*H*rest;
-s-=g0*bump(p,hand0*size,.072*H)+g1*bump(p,hand1*size,.072*H);
-s.x-=sin(t*1.9)*.012*W*(1.-smoothstep(.09,.19,v.y))*amp;
-vec2 q=s-mouth.xy*size;float hw=mouth.z*W;float w=max(0.,1.-q.x*q.x/(hw*hw));float gap=lips*.0105*H*w;float jaw=.036*H;float dark=0.;
-if(gap>.05&&q.y>0.&&q.y<jaw){if(q.y<gap){dark=smoothstep(0.,1.2,q.y)*smoothstep(0.,1.2,gap-q.y)*.5+.45;s.y-=q.y;}else{s.y=mouth.y*H+(q.y-gap)*jaw/(jaw-gap);}}
+const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform vec2 size;uniform vec3 mouth;uniform float slant,t,amp,lips,idle;
+void main(){float W=size.x,H=size.y;vec2 p=v*size;
+vec2 foot=vec2(.5*W,H);float ang=idle*(sin(t*.8)*.0035+sin(t*1.9)*.0025*amp);
+vec2 d=p-foot;vec2 s=foot+vec2(d.x*cos(ang)-d.y*sin(ang),d.x*sin(ang)+d.y*cos(ang));
+s.y+=idle*sin(t*1.7)*.0018*H*(1.-smoothstep(.25,.75,v.y));
+vec2 q=s-mouth.xy*size;float hw=mouth.z*W;float x=q.x/hw;float y=q.y-slant*q.x;
+float w=max(0.,1.-x*x);float gap=lips*.0038*H*w;float jaw=.017*H;float dark=0.;
+if(gap>.05&&y>0.&&y<jaw){if(y<gap){dark=smoothstep(0.,1.,y)*smoothstep(0.,1.,gap-y)*.55;s.y-=y;}else{s.y-=y-(y-gap)*jaw/(jaw-gap);}}
 vec2 u=s/size;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.){gl_FragColor=vec4(0.);return;}
-vec4 c=texture2D(tex,u);c.rgb=mix(c.rgb,vec3(.20,.05,.05)*c.a,dark);gl_FragColor=c;}`;
+vec4 c=texture2D(tex,u);c.rgb*=1.-dark;gl_FragColor=c;}`;
 function puppet(host,who,face){const rig=RIG[who],img=new Image();const cv=document.createElement("canvas");const gl=cv.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true});if(!gl)return null;
 const state={on:false,amp:0,lips:0,goal:0,next:0,raf:0};
 img.onload=()=>{const W=img.naturalWidth,H=img.naturalHeight;let view;
@@ -50,11 +44,11 @@ if(face){const f=rig.f||.17,side=f*H;view=[rig.m[0]-side/2/W,rig.m[1]-(rig.up||.
 const pr=gl.createProgram();[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(([k,src])=>{const s=gl.createShader(k);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(pr,s)});gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-const U=n=>gl.getUniformLocation(pr,n);gl.uniform4fv(U("view"),view);gl.uniform2f(U("size"),W,H);gl.uniform2fv(U("hand0"),rig.h[0]);gl.uniform2fv(U("hand1"),rig.h[1]);gl.uniform3fv(U("mouth"),rig.m);gl.uniform1f(U("leg"),rig.c);gl.uniform1f(U("walk"),rig.w);gl.viewport(0,0,cv.width,cv.height);
-state.draw=t=>{gl.uniform1f(U("t"),t);gl.uniform1f(U("amp"),state.amp);gl.uniform1f(U("lips"),state.lips);gl.uniform1f(U("idle"),REST);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+const U=n=>gl.getUniformLocation(pr,n);gl.uniform4fv(U("view"),view);gl.uniform2f(U("size"),W,H);gl.uniform3fv(U("mouth"),rig.m);gl.uniform1f(U("slant"),rig.s);gl.viewport(0,0,cv.width,cv.height);
+state.draw=t=>{gl.uniform1f(U("t"),t);gl.uniform1f(U("amp"),state.amp);gl.uniform1f(U("lips"),state.lips);gl.uniform1f(U("idle"),0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
 state.draw(0);host.querySelector("img").replaceWith(cv);if(state.on||REST)run()};
-function frame(ms){const t=ms/1000;if(ms>state.next){state.goal=state.on?(Math.random()<.16?0:.3+Math.random()*.7):0;state.next=ms+80+Math.random()*80}
-state.lips+=(state.goal-state.lips)*.38;state.amp+=((state.on?1:0)-state.amp)*.09;
+function frame(ms){const t=ms/1000;if(ms>state.next){state.goal=state.on?(Math.random()<.2?0:.25+Math.random()*.75):0;state.next=ms+110+Math.random()*90}
+state.lips+=(state.goal-state.lips)*.28;state.amp+=((state.on?1:0)-state.amp)*.09;
 if(!state.on&&state.amp<.01){state.amp=state.lips=0;if(!REST){state.draw(t);state.raf=0;return}}state.draw(t);state.raf=requestAnimationFrame(frame)}
 function run(){if(state.draw&&!state.raf)state.raf=requestAnimationFrame(frame)}
 img.src="public/3d/person"+who+".webp";
