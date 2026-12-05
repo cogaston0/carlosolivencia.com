@@ -91,4 +91,4 @@ el('client').onchange=e=>{state.selected=e.target.value;save();change(view);};
 el('newClient').onsubmit=e=>{e.preventDefault();const name=el('alias').value.trim();if(!name)return;const id=crypto.randomUUID();state.clients[id]={name,results:{},topics:[]};state.selected=id;el('alias').value='';save();change(view);};
 render();
 </script></html>
-<link rel="stylesheet" href="public/agent.css"><script src="public/agent.js?v=3" defer></script>
+<link rel="stylesheet" href="public/agent.css?v=2"><script src="public/agent.js?v=3" defer></script>
