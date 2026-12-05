@@ -9,7 +9,7 @@ Search official IRS and New York sources before stating any tax date, dollar amo
 Do not invent prices or hours. If unsure, say so. Never promise a refund or result. Never ask for Social Security, ITIN or bank numbers.
 For anything about the visitor's own case, suggest calling.`;
 const PAGES = {
-  itin: "ITIN applications and renewals", irs: "IRS and New York tax letters", selfemp: "self-employed and 1099 taxes", docs: "document preparation (not legal advice; Carlos is not an attorney)",
+  biz: "business taxes", itin: "ITIN applications and renewals", irs: "IRS and New York tax letters", selfemp: "self-employed and 1099 taxes", docs: "document preparation (not legal advice; Carlos is not an attorney)",
   index: "home page", services: "services list", tax: "tax preparation", notary: "notary services", translation: "translation services",
   quickbooks: "QuickBooks bookkeeping", about: "about Carlos", contact: "contact", n400: "N-400 citizenship interview practice (practice only, not legal advice)",
   updates: "weekly IRS and New York tax updates",
