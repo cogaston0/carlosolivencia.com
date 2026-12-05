@@ -9,3 +9,7 @@
 
 #aiOpen.logo{height:auto;right:18px;bottom:18px}#aiOpen.logo img{width:96px;height:96px;border-radius:50%;background:#082b45;border:3px solid #d7aa4a;box-shadow:0 8px 20px #0008}#aiOpen.logo.talking img{animation:aiLogo .5s ease-in-out infinite alternate}@keyframes aiLogo{to{transform:scale(1.08)}}
 @media(min-width:760px){#aiBox.logo{right:18px!important;bottom:136px!important;height:min(600px,calc(100dvh - 155px))!important}}@media(max-width:759px){#aiOpen.logo img{width:70px;height:70px}}
+
+.ai-credit{margin:0;padding:0 12px 8px;font-size:11px;color:#667983}.ai-credit a{color:inherit;text-decoration:underline}#aiCredit{position:fixed;left:6px;bottom:4px;z-index:9970;margin:0;padding:3px 7px;border-radius:5px;background:#000a;color:#fff;font:10px/1.3 Arial,sans-serif;max-width:calc(100vw - 150px)}#aiCredit a{color:#fff;text-decoration:underline}
+@media(min-width:760px){#aiBox{right:250px!important}}
+.about-photo{margin:0 0 24px}.about-photo img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 15px 40px #092b4530}.about-photo figcaption{font-size:11px;color:#667983;margin-top:6px}

@@ -1,9 +1,11 @@
 (()=>{"use strict";
 const AGENT_URL="https://tax-agent.facesmart.workers.dev/";
-const PHOTOS=false; /* turn on once licensed pictures are in public/3d */
+const PHOTOS=true; /* false = show the logo instead of the pictures */
 const LOGO='<img alt="" src="public/boriken-original-logo.svg?v=2">';
 const KEY=document.body.dataset["3d"]||"index";
-const WHO={index:5,services:4,tax:1,notary:6,translation:4,quickbooks:5,about:1,contact:5,n400:6,updates:4}[KEY]||1;
+const WHO={index:7,services:8,tax:9,notary:7,translation:8,quickbooks:9,about:8,contact:7,n400:9,updates:8}[KEY]||7;
+/* Photo credits. These are stock model pictures, not staff. */
+const CREDIT=WHO===7?'Photo: <a href="https://commons.wikimedia.org/wiki/File:Slightly_Business_casual_Informal_wear_-_pose_2.jpg" target="_blank" rel="noopener">Tobias ToMar Maier</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.en" target="_blank" rel="noopener">CC BY-SA 3.0</a>, edited (same license)':'Photo: <a href="https://www.pexels.com/photo/'+(WHO===8?'a-woman-in-business-attire-talking-on-a-mobile-phone-8424585':'confident-businesswoman-in-elegant-suit-38581717')+'/" target="_blank" rel="noopener">Pexels</a>, edited';
 const AVATAR=!PHOTOS?LOGO:'<img alt="" src="public/3d/face'+WHO+'.jpg">';
 const BODY=!PHOTOS?LOGO+'<span></span>':'<img alt="" src="public/3d/person'+WHO+'.webp"><span></span>';
 const T={en:{sub:"An AI helper, not Carlos. It can make mistakes.",ph:"Type or tap the mic…",send:"Send",warn:"Don’t share Social Security, ITIN or bank numbers. The mic uses your browser’s voice service.",wait:"One moment…",limit:"You have used today’s 3 questions. Please call 917-530-0000.",launch:"Talk to our AI assistant"},
@@ -16,19 +18,19 @@ const open=el("button",{id:"aiOpen",type:"button",innerHTML:BODY});
 const box=el("section",{id:"aiBox",className:"notranslate"});box.setAttribute("translate","no");
 box.innerHTML='<div class="ai-head"><div class="ai-face">'+AVATAR+'</div><div class="ai-name"><strong></strong><small></small></div><button type="button" class="ai-lang"></button><button type="button" class="ai-sound">🔊</button><button type="button" class="ai-close" aria-label="Close">×</button></div><div class="ai-log" aria-live="polite"></div><div class="ai-chips"></div><form class="ai-form"><button type="button" class="ai-mic" aria-label="Speak">🎤</button><input maxlength="1000" autocomplete="off"><button class="ai-send"></button></form><p class="ai-warn"></p>';
 document.body.append(open,box);
+if(PHOTOS){box.append(el("p",{className:"ai-credit",innerHTML:"Stock model photo, not a staff member. "+CREDIT}));document.body.append(el("p",{id:"aiCredit",className:"notranslate",innerHTML:CREDIT}))}
 const $=s=>box.querySelector(s),log=$(".ai-log"),input=$("input");
 /* Moves a still photo while the assistant talks: lips, arms, walking on the spot. */
-const RIG={ /* mouth x,y,half-width · leg centre · two hands, all as fractions of the photo */
-1:{m:[.468,.091,.062],c:.48,h:[[.22,.30],[.83,.27]]},
-4:{m:[.525,.117,.060],c:.50,h:[[.20,.27],[.82,.37]]},
-5:{m:[.500,.105,.066],c:.47,h:[[.16,.43],[.93,.50]]},
-6:{m:[.438,.105,.044],c:.48,h:[[.23,.24],[.70,.39]]}};
+const RIG={ /* m: mouth x,y,half-width · c: leg centre · h: two hands (fractions of the photo) · w: walks · f,up: face circle */
+7:{m:[.641,.120,.040],c:.46,h:[[.34,.27],[.73,.30]],w:1},
+8:{m:[.506,.105,.051],c:.49,h:[[.83,.30],[-1,-1]],w:1},
+9:{m:[.505,.158,.054],c:.50,h:[[.09,.41],[.52,.38]],w:0,f:.25,up:.17}};
 const VS="attribute vec2 a;varying vec2 v;uniform vec4 view;void main(){v=view.xy+vec2((a.x+1.)*.5,(1.-a.y)*.5)*view.zw;gl_Position=vec4(a,0.,1.);}";
-const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform vec2 size,hand0,hand1;uniform vec3 mouth;uniform float leg,t,amp,lips;
+const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform vec2 size,hand0,hand1;uniform vec3 mouth;uniform float leg,walk,t,amp,lips;
 float bump(vec2 p,vec2 c,float r){vec2 q=p-c;return exp(-dot(q,q)/(r*r));}
 void main(){float W=size.x,H=size.y;vec2 p=v*size,s=p;
 float step_=sin(t*5.2);float side=smoothstep(leg*W-.07*W,leg*W+.07*W,p.x);
-float low=smoothstep(.50,.93,v.y);float lift=mix(max(step_,0.),max(-step_,0.),side)*.042*H*low*amp;
+float low=smoothstep(.50,.93,v.y);float lift=mix(max(step_,0.),max(-step_,0.),side)*.042*H*low*amp*walk;
 s.y+=lift;s.x+=(side*2.-1.)*lift*.22*sin(3.1416*clamp((v.y-.5)/.46,0.,1.));
 float upper=1.-smoothstep(.50,.96,v.y);
 s.y+=abs(step_)*.007*H*upper*amp;s.x-=sin(t*5.2)*.016*W*upper*amp;
@@ -42,11 +44,11 @@ vec4 c=texture2D(tex,u);c.rgb=mix(c.rgb,vec3(.20,.05,.05)*c.a,dark);gl_FragColor
 function puppet(host,who,face){const rig=RIG[who],img=new Image();const cv=document.createElement("canvas");const gl=cv.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true});if(!gl)return null;
 const state={on:false,amp:0,lips:0,goal:0,next:0,raf:0};
 img.onload=()=>{const W=img.naturalWidth,H=img.naturalHeight;let view;
-if(face){const side=.17*H;view=[rig.m[0]-side/2/W,rig.m[1]-.115,side/W,.17];cv.width=cv.height=256}else{view=[-.12,-.04,1.24,1.04];cv.width=Math.round(W*1.24);cv.height=Math.round(H*1.04)}
+if(face){const f=rig.f||.17,side=f*H;view=[rig.m[0]-side/2/W,rig.m[1]-(rig.up||.115),side/W,f];cv.width=cv.height=256}else{view=[-.12,-.04,1.24,1.04];cv.width=Math.round(W*1.24);cv.height=Math.round(H*1.04)}
 const pr=gl.createProgram();[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(([k,src])=>{const s=gl.createShader(k);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(pr,s)});gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-const U=n=>gl.getUniformLocation(pr,n);gl.uniform4fv(U("view"),view);gl.uniform2f(U("size"),W,H);gl.uniform2fv(U("hand0"),rig.h[0]);gl.uniform2fv(U("hand1"),rig.h[1]);gl.uniform3fv(U("mouth"),rig.m);gl.uniform1f(U("leg"),rig.c);gl.viewport(0,0,cv.width,cv.height);
+const U=n=>gl.getUniformLocation(pr,n);gl.uniform4fv(U("view"),view);gl.uniform2f(U("size"),W,H);gl.uniform2fv(U("hand0"),rig.h[0]);gl.uniform2fv(U("hand1"),rig.h[1]);gl.uniform3fv(U("mouth"),rig.m);gl.uniform1f(U("leg"),rig.c);gl.uniform1f(U("walk"),rig.w);gl.viewport(0,0,cv.width,cv.height);
 state.draw=t=>{gl.uniform1f(U("t"),t);gl.uniform1f(U("amp"),state.amp);gl.uniform1f(U("lips"),state.lips);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
 state.draw(0);host.querySelector("img").replaceWith(cv);if(state.on)run()};
 function frame(ms){const t=ms/1000;if(ms>state.next){state.goal=state.on?(Math.random()<.16?0:.3+Math.random()*.7):0;state.next=ms+80+Math.random()*80}
