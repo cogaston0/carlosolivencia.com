@@ -3,9 +3,10 @@ const AGENT_URL="https://tax-agent.facesmart.workers.dev/";
 const PHOTOS=true; /* false = show the logo instead of the pictures */
 const LOGO='<img alt="" src="public/boriken-original-logo.svg?v=2">';
 const KEY=document.body.dataset["3d"]||"index";
-const WHO={biz:9,itin:9,irs:7,selfemp:8,docs:7,index:7,services:8,tax:9,notary:7,translation:8,quickbooks:9,about:8,contact:7,n400:9,updates:8}[KEY]||7;
+const WHO={index:7,services:8,tax:10,biz:11,itin:12,irs:13,selfemp:7,docs:8,notary:10,quickbooks:11,translation:12,about:13,contact:7,n400:8,updates:10}[KEY]||7;
 /* Photo credits. These are stock model pictures, not staff. */
-const CREDIT=WHO===7?'Photo: <a href="https://commons.wikimedia.org/wiki/File:Slightly_Business_casual_Informal_wear_-_pose_2.jpg" target="_blank" rel="noopener">Tobias ToMar Maier</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.en" target="_blank" rel="noopener">CC BY-SA 3.0</a>, edited (same license)':'Photo: <a href="https://www.pexels.com/photo/'+(WHO===8?'a-woman-in-business-attire-talking-on-a-mobile-phone-8424585':'confident-businesswoman-in-elegant-suit-38581717')+'/" target="_blank" rel="noopener">Pexels</a>, edited';
+const PEX={8:'a-woman-in-business-attire-talking-on-a-mobile-phone-8424585',10:'woman-in-olive-green-blazer-and-pants-standing-on-sidewalk-14156589',11:'stylish-businesswoman-in-classic-black-suit-38581711',12:'model-in-a-gray-suit-and-black-high-heels-15255699',13:'woman-in-beige-suit-making-a-phone-call-8368083'};
+const CREDIT=WHO===7?'Photo: <a href="https://commons.wikimedia.org/wiki/File:Slightly_Business_casual_Informal_wear_-_pose_2.jpg" target="_blank" rel="noopener">Tobias ToMar Maier</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.en" target="_blank" rel="noopener">CC BY-SA 3.0</a>, edited (same license)':'Photo: <a href="https://www.pexels.com/photo/'+PEX[WHO]+'/" target="_blank" rel="noopener">Pexels</a>, edited';
 const AVATAR=!PHOTOS?LOGO:'<img alt="" src="public/3d/face'+WHO+'.jpg">';
 const BODY=!PHOTOS?LOGO+'<span></span>':'<img alt="" src="public/3d/person'+WHO+'.webp"><span></span>';
 const T={en:{sub:"An AI helper, not Carlos. It can make mistakes.",ph:"Type or tap the mic…",send:"Send",warn:"Don’t share Social Security, ITIN or bank numbers. The mic uses your browser’s voice service.",wait:"One moment…",limit:"You have used today’s 3 questions. Please call 917-530-0000.",launch:"Talk to our AI assistant"},
@@ -24,7 +25,11 @@ const $=s=>box.querySelector(s),log=$(".ai-log"),input=$("input");
 const RIG={ /* m: mouth x,y,half-width (fractions of the photo) · s: mouth slant · f,up: face circle */
 7:{m:[.6446,.1182,.039],s:-.27},
 8:{m:[.5033,.1059,.052],s:0},
-9:{m:[.5065,.1575,.048],s:-.08,f:.25,up:.17}};
+9:{m:[.5065,.1575,.048],s:-.08,f:.25,up:.17},
+10:{m:[.4987,.1208,.074],s:0,f:.16,up:.115},
+11:{m:[.4139,.1062,.050],s:0,f:.15,up:.10},
+12:{m:[.4876,.0985,.049],s:0,f:.14,up:.09},
+13:{m:[.4520,.0792,.047],s:.05,f:.14,up:.075}};
 const REST=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?0:1;
 const VS="attribute vec2 a;varying vec2 v;uniform vec4 view;void main(){v=view.xy+vec2((a.x+1.)*.5,(1.-a.y)*.5)*view.zw;gl_Position=vec4(a,0.,1.);}";
 const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform vec2 size;uniform vec3 mouth;uniform float slant,t,amp,lips,idle;
