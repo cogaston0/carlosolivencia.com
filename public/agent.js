@@ -63,10 +63,13 @@ const moves=PHOTOS?[puppet(open,WHO,false),puppet($(".ai-face"),WHO,true)]:[];
 /* Every spoken voice on the site should be a woman's. Browsers don't label gender, so choose by voice name. */
 const FEMALE=/female|mujer|samantha|victoria|karen|moira|tessa|fiona|veena|allison|\bava\b|susan|zoe|zira|hazel|heera|catherine|linda|jenny|aria|\bemma|michelle|\bana\b|sonia|libby|natasha|clara|paulina|m[oó]nica|paloma|marisol|ang[eé]lica|soledad|francisca|sabina|helena|laura|dalia|elvira|salom[eé]|elena|ximena|google us english|google uk english female|google español/i;
 const MALE=/\bmale\b|hombre|david|\bmark\b|george|james|richard|ravi|\bguy\b|davis|tony|jason|eric|christopher|roger|steffan|brian|andrew|ryan|thomas|william|daniel|\balex\b|\bfred\b|aaron|arthur|gordon|rishi|albert|bruce|junior|ralph|jorge|\bjuan\b|diego|carlos|ra[uú]l|pablo|alvaro|[aá]lvaro|gonzalo|alonso|eddy|reed|rocko|grandpa/i;
+/* Each woman gets her own voice: a different female voice when the device has several, plus her own pitch and speed. */
+const VOICE={7:{n:0,p:1,r:1},8:{n:1,p:1.1,r:1.04},10:{n:2,p:.96,r:.96},11:{n:3,p:1.04,r:.93},12:{n:4,p:1.16,r:1.06},13:{n:5,p:1.02,r:1.0}};
 function femaleVoice(u){const all=window.speechSynthesis?.getVoices()||[];const code=(u.lang||"en-US").toLowerCase(),two=code.slice(0,2);const norm=v=>v.lang.replace("_","-").toLowerCase();
 const same=all.filter(v=>norm(v).startsWith(two)).sort((a,b)=>(norm(b)===code)-(norm(a)===code));
-const woman=same.find(v=>FEMALE.test(v.name)&&!MALE.test(v.name)),other=woman||same.find(v=>!MALE.test(v.name))||same[0];
-if(other)u.voice=other;u.pitch=woman?1:other&&MALE.test(other.name)?1.6:1.15;return u}
+const ladies=same.filter(v=>FEMALE.test(v.name)&&!MALE.test(v.name)),P=VOICE[WHO]||VOICE[7];
+const woman=ladies.length?ladies[P.n%ladies.length]:null,other=woman||same.find(v=>!MALE.test(v.name))||same[0];
+if(other)u.voice=other;u.pitch=(woman?1:other&&MALE.test(other.name)?1.6:1.15)*P.p;u.rate=(u.rate||1)*P.r;return u}
 window.femaleVoice=femaleVoice;window.speechSynthesis?.getVoices();
 function add(text,me){const d=el("div",{className:"ai-msg"+(me?" me":""),textContent:text});log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function talk(on){box.classList.toggle("talking",on);open.classList.toggle("talking",on);moves.forEach(m=>m&&m(on))}
