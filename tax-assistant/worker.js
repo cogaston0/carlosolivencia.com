@@ -41,9 +41,10 @@ function base64(buffer) {
 
 // Returns MP3 as base64, or null so the website falls back to the phone's own voice.
 async function speak(text, env) {
-  if (!env.ELEVENLABS_API_KEY) return null;
+  const voiceKey = env.ELEVENLABS_API_KEY || env.tax_super_agent; // the secret is saved as tax_super_agent
+  if (!voiceKey) return null;
   try {
-    const auth = { "xi-api-key": env.ELEVENLABS_API_KEY };
+    const auth = { "xi-api-key": voiceKey.trim() };
     let id = env.VOICE_ID;
     if (!id) {
       const list = await fetch("https://api.elevenlabs.io/v1/voices", { headers: auth });
