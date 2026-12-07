@@ -19,13 +19,13 @@ const PER_DAY = 3; // questions per visitor per day
 // The only fixed lines the voice will read. Visitors cannot send their own text to be spoken.
 const LINES = {
  "en": {
-  "hello": "Hello, and welcome! I’m the AI assistant for Carlos Olivencia. Are you looking for taxes, notary, translation or bookkeeping?",
+  "hello": "Hello, and welcome! I am Carlos Olivencia, and this is my AI version. Are you looking for taxes, notary, translation or bookkeeping?",
   "chip0": "We help with tax preparation, ITIN applications, notary services, translation, and QuickBooks bookkeeping in the Bronx and New York City.",
   "chip1": "We serve the Bronx and New York City.",
   "chip2": "Call 917-530-0000 or email cogaston@carlosolivencia.com."
  },
  "es": {
-  "hello": "¡Hola y bienvenido! Soy el asistente de inteligencia artificial de Carlos Olivencia. ¿Busca impuestos, notaría, traducciones o contabilidad?",
+  "hello": "¡Hola y bienvenido! Soy Carlos Olivencia, y esta es mi versión de inteligencia artificial. ¿Busca impuestos, notaría, traducciones o contabilidad?",
   "chip0": "Ayudamos con impuestos, solicitudes de ITIN, notaría, traducciones y contabilidad con QuickBooks en el Bronx y la ciudad de Nueva York.",
   "chip1": "Servimos en el Bronx y la ciudad de Nueva York.",
   "chip2": "Llame al 917-530-0000 o escriba a cogaston@carlosolivencia.com."
@@ -77,7 +77,7 @@ export default {
       if (body.say) { // a fixed Home page line: made once, then saved
         const lang = body.lang === "es" ? "es" : "en";
         if (!Object.hasOwn(LINES[lang], body.say) || !env.LIMITS) return reply({ error: "Bad request" }, 400);
-        const saved = `voice:1:${lang}:${body.say}`;
+        const saved = `voice:2:${lang}:${body.say}`;
         let audio = await env.LIMITS.get(saved);
         if (!audio) {
           audio = await speak(LINES[lang][body.say], env);
@@ -104,7 +104,7 @@ export default {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: "claude-sonnet-5-5", max_tokens: 2000, system: `${SYSTEM}\nThe visitor is on this page: ${page}. You are the assistant for this page, so focus on it.`, messages,
+        model: "claude-sonnet-5-5", max_tokens: 2000, system: `${page === PAGES.index ? SYSTEM.replace("You are not Carlos.", "On this page you are the AI version of Carlos Olivencia: speak as him, saying I and my. If asked whether you are the real person, say you are an AI version of him. Never claim you personally reviewed a file or will do something yourself.") : SYSTEM}\nThe visitor is on this page: ${page}. You are the assistant for this page, so focus on it.`, messages,
         tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3, allowed_domains: ["irs.gov", "tax.ny.gov", "nyc.gov"] }],
       }),
     });
