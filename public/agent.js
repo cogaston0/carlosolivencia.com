@@ -69,7 +69,7 @@ const MALE=/\bmale\b|hombre|david|\bmark\b|george|james|richard|ravi|\bguy\b|dav
 const VOICE={7:{n:0,p:1,r:1},8:{n:1,p:1.1,r:1.04},10:{n:2,p:.96,r:.96},11:{n:3,p:1.04,r:.93},12:{n:4,p:1.16,r:1.06},13:{n:5,p:1.02,r:1.0}};
 function femaleVoice(u){const all=window.speechSynthesis?.getVoices()||[];const code=(u.lang||"en-US").toLowerCase(),two=code.slice(0,2);const norm=v=>v.lang.replace("_","-").toLowerCase();
 const same=all.filter(v=>norm(v).startsWith(two)).sort((a,b)=>(norm(b)===code)-(norm(a)===code));
-if(ME){const man=same.find(v=>MALE.test(v.name));if(man)u.voice=man;u.pitch=man?1:.8;return u} /* until his own voice is connected */
+if(ME){const man=same.find(v=>MALE.test(v.name)&&!FEMALE.test(v.name));if(man){u.voice=man;u.pitch=1}else u.volume=0;return u} /* never a woman's voice for Carlos: silent if the phone has no man's voice */
 const ladies=same.filter(v=>FEMALE.test(v.name)&&!MALE.test(v.name)),P=VOICE[WHO]||VOICE[7];
 const woman=ladies.length?ladies[P.n%ladies.length]:null,other=woman||same.find(v=>!MALE.test(v.name))||same[0];
 if(other)u.voice=other;u.pitch=(woman?1:other&&MALE.test(other.name)?1.6:1.15)*P.p;u.rate=(u.rate||1)*P.r;return u}
