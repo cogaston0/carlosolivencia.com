@@ -4,3 +4,19 @@ body::before{display:none!important}
 .office-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#04182a}
 .office-bg video{width:100%;height:100%;object-fit:cover;display:block}
 .office-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,18,32,.8),rgba(3,18,32,.5))}
+
+/* see-through boxes with white lettering on every page */
+html body main .content,html body main .es,html body main .main,html body main .appwrap,html body main .grid .card,html body main section.card,html body main.card{background:rgba(3,18,32,.55)!important;border:1px solid rgba(215,170,74,.55);border-radius:12px;box-shadow:none!important;color:#fff!important}
+html body main :is(.content,.es,.main,.appwrap,.grid .card,section.card) *:not(input,select,textarea,option,button,.button,button *,.button *),
+html body main.card *:not(input,select,textarea,option,button,.button,button *,.button *){color:#fff!important;background-color:transparent!important;text-shadow:0 1px 3px #000,0 0 10px #000a;border-color:rgba(255,255,255,.28)}
+html body main :is(.content,.es,.main,.appwrap,section.card) a:not(.button),html body main.card a:not(.button){color:#f2cf72!important;text-decoration:underline}
+
+/* form fields and small buttons keep dark lettering on white */
+html body main :is(.content,.es,.main,.appwrap,.grid .card,section.card) :is(input,select,textarea),html body main.card :is(input,select,textarea),html body main option{color:#102638!important;text-shadow:none}
+html body main .appwrap button:not(.primary,.active,[aria-pressed=true]){background:#fff!important;color:#102638!important;text-shadow:none}
+html body main .appwrap button:is(.primary,.active,[aria-pressed=true]){background:#205846!important;color:#fff!important}
+/* home page lists and the tax agent box */
+html body main .agent .agent-box,html body main .about .credentials,html body main .translator .selectors{background:rgba(3,18,32,.55)!important;border:1px solid rgba(215,170,74,.55);border-radius:12px;box-shadow:none;backdrop-filter:none}
+html body main .agent .agent-box :is(h2,p),html body main .about .credentials li,html body main .translator .heading :is(h2,p,.eyebrow),html body main .translator .selectors :is(label,.arrow){color:#fff!important;text-shadow:0 1px 3px #000,0 0 10px #000a}
+html body main .about .credentials li{border-color:rgba(255,255,255,.28)}
+html body main .translator .selectors select{color:#102638!important;text-shadow:none}
