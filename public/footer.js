@@ -1,6 +1,6 @@
 (function(){
   // Paste each page address between the quotes. A blank one stays hidden.
-  var social=[['X','x-twitter',''],['Facebook','facebook-f','https://www.facebook.com/profile.php?id=100069766781262'],['Instagram','instagram',''],['LinkedIn','linkedin-in','https://www.linkedin.com/in/carlosolivencia/']];
+  var social=[['X','x-twitter',''],['Facebook','facebook-f','https://www.facebook.com/profile.php?id=100069766781262'],['Instagram','instagram','https://www.instagram.com/carlos.olivencia/'],['LinkedIn','linkedin-in','https://www.linkedin.com/in/carlosolivencia/']];
   var cols=[
     ['Taxes',[['Tax Preparation','tax-preparation.html'],['Business Taxes','business-taxes.html'],['Self-Employed Taxes','self-employed-taxes.html'],['ITIN Applications','itin.html'],['IRS Letters','irs-letters.html']]],
     ['Documents',[['Document Preparation','document-preparation.html'],['Notary Services','notary-services.html'],['Translation Services','translation-services.html'],['Accounting Services','quickbooks-accounting.html'],['N-400 Interview Practice','n400-practice.html']]],
