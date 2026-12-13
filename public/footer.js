@@ -1,5 +1,5 @@
 (function(){
-  // Paste each page address between the quotes. A blank one shows the icon without a link.
+  // Paste each page address between the quotes. A blank one stays hidden.
   var social=[['X','x-twitter',''],['Facebook','facebook-f',''],['Instagram','instagram',''],['LinkedIn','linkedin-in','']];
   var cols=[
     ['Taxes',[['Tax Preparation','tax-preparation.html'],['Business Taxes','business-taxes.html'],['Self-Employed Taxes','self-employed-taxes.html'],['ITIN Applications','itin.html'],['IRS Letters','irs-letters.html']]],
@@ -11,9 +11,9 @@
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
   var f=el('footer','site-footer'),top=el('div','sf-top'),icons=el('div','sf-social');
   top.appendChild(el('strong','','Carlos Olivencia'));
-  social.forEach(function(s){
-    var a=el(s[2]?'a':'span');a.title=s[0];a.setAttribute('aria-label',s[0]);
-    if(s[2]){a.href=s[2];a.target='_blank';a.rel='noopener'}
+  social.filter(function(s){return s[2]}).forEach(function(s){
+    var a=el('a');a.title=s[0];a.setAttribute('aria-label',s[0]);
+    a.href=s[2];a.target='_blank';a.rel='noopener';
     var i=el('img');i.src='public/social/'+s[1]+'.svg';i.alt=s[0];a.appendChild(i);icons.appendChild(a);
   });
   top.appendChild(icons);f.appendChild(top);
