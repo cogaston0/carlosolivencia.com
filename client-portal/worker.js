@@ -1,0 +1,229 @@
+// Client login for carlosolivencia.com (Cloudflare Worker). Paste into a Worker named client-portal.
+// Needs: D1 database bound as DB. Secrets: DATA_KEY (32+ random characters), RESEND_API_KEY.
+// Variables: STAFF_EMAILS (comma separated), MAIL_FROM (an address on your verified domain).
+const SITES = ["https://carlosolivencia.com", "https://www.carlosolivencia.com"];
+const MIN = 60, CODE_LIFE = 10 * MIN, IDLE = 30 * MIN, SESSION_LIFE = 8 * 60 * MIN, LOCK = 15 * MIN;
+const TABLES = [
+  "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'en', active INTEGER NOT NULL DEFAULT 1, secret TEXT, enrolled INTEGER NOT NULL DEFAULT 0, step INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS tickets (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, seen INTEGER NOT NULL, expires INTEGER NOT NULL)",
+];
+const enc = new TextEncoder();
+const now = () => Math.floor(Date.now() / 1000);
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const token = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+async function mac(env, s) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(env.DATA_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, enc.encode(s)));
+}
+async function boxKey(env) {
+  const raw = await crypto.subtle.digest("SHA-256", enc.encode("box:" + env.DATA_KEY));
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function seal(env, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return b64(iv) + "." + b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await boxKey(env), bytes));
+}
+async function open(env, text) {
+  const [iv, data] = text.split(".");
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await boxKey(env), unb64(data)));
+}
+// Phone app codes (the standard 6-digit, 30-second kind).
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32(bytes) {
+  let bits = 0, value = 0, out = "";
+  for (const b of bytes) {
+    value = ((value << 8) | b) & 0xffffff; bits += 8;
+    while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  return bits ? out + B32[(value << (5 - bits)) & 31] : out;
+}
+async function appCode(secret, step) {
+  const counter = new ArrayBuffer(8);
+  new DataView(counter).setUint32(4, step);
+  const k = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const h = new Uint8Array(await crypto.subtle.sign("HMAC", k, counter));
+  const o = h[19] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1000000).padStart(6, "0");
+}
+const staffList = (env) => String(env.STAFF_EMAILS || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+const cleanEmail = (v) => {
+  const e = String(v || "").trim().toLowerCase();
+  return e.length <= 254 && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(e) ? e : "";
+};
+async function sendMail(env, to, subject, text) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text }),
+  });
+  if (!r.ok) console.log("email failed", r.status);
+}
+// Counts an attempt and says whether it is still within the limit.
+async function allow(db, key, max) {
+  const t = now();
+  await db.prepare("DELETE FROM hits WHERE at < ?").bind(t - LOCK).run();
+  await db.prepare("INSERT INTO hits (k, at) VALUES (?, ?)").bind(key, t).run();
+  const row = await db.prepare("SELECT COUNT(*) AS n FROM hits WHERE k = ?").bind(key).first();
+  return row.n <= max;
+}
+
+const routes = {
+  // Step 1: email a code. The answer is the same whether or not the email is on the list.
+  async "POST /auth/start"({ env, db, body, ip, ctx }) {
+    const email = cleanEmail(body.email);
+    if (!email) return [{ error: "email" }, 400];
+    if (!(await allow(db, "ip:" + ip, 10)) || !(await allow(db, "to:" + email, 3))) return [{ error: "wait" }, 429];
+    if (staffList(env).includes(email)) {
+      await db.prepare("INSERT OR IGNORE INTO users (email, name) VALUES (?, ?)").bind(email, email.split("@")[0]).run();
+    }
+    const user = await db.prepare("SELECT * FROM users WHERE email = ? AND active = 1").bind(email).first();
+    if (user) {
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+      await db.prepare("INSERT OR REPLACE INTO codes (email, hash, expires, tries) VALUES (?, ?, ?, 0)")
+        .bind(email, await mac(env, email + ":" + code), now() + CODE_LIFE).run();
+      const es = body.lang === "es";
+      ctx.waitUntil(sendMail(env, email,
+        es ? "Su código de acceso" : "Your sign-in code",
+        es ? `Su código es ${code}. Vence en 10 minutos. Si no lo pidió, no haga nada.` : `Your code is ${code}. It expires in 10 minutes. If you did not ask for it, do nothing.`));
+    }
+    return [{ ok: true }];
+  },
+  // Step 2: check the emailed code.
+  async "POST /auth/code"({ env, db, body, ip }) {
+    const email = cleanEmail(body.email);
+    if (!(await allow(db, "try:" + ip, 20))) return [{ error: "wait" }, 429];
+    const row = await db.prepare("UPDATE codes SET tries = tries + 1 WHERE email = ? AND tries < 5 AND expires > ? RETURNING hash").bind(email, now()).first();
+    if (!row || row.hash !== (await mac(env, email + ":" + String(body.code || "").trim()))) return [{ error: "code" }, 401];
+    const used = await db.prepare("DELETE FROM codes WHERE email = ? AND hash = ?").bind(email, row.hash).run();
+    const user = await db.prepare("SELECT * FROM users WHERE email = ? AND active = 1").bind(email).first();
+    if (!used.meta.changes || !user) return [{ error: "code" }, 401];
+    const ticket = token();
+    await db.prepare("DELETE FROM tickets WHERE expires < ? OR user_id = ?").bind(now(), user.id).run();
+    await db.prepare("INSERT INTO tickets (hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha(ticket), user.id, now() + CODE_LIFE).run();
+    if (user.enrolled) return [{ step: "app", ticket }];
+    const secret = crypto.getRandomValues(new Uint8Array(20));
+    await db.prepare("UPDATE users SET secret = ?, step = 0 WHERE id = ?").bind(await seal(env, secret), user.id).run();
+    const key = base32(secret);
+    const uri = `otpauth://totp/Carlos%20Olivencia:${encodeURIComponent(email)}?secret=${key}&issuer=Carlos%20Olivencia`;
+    return [{ step: "setup", ticket, key, uri }];
+  },
+  // Step 3: check the phone app code and sign in.
+  async "POST /auth/app"({ env, db, body, ctx }) {
+    const t = now();
+    const user = await db.prepare("SELECT u.*, k.hash AS ticket FROM tickets k JOIN users u ON u.id = k.user_id WHERE k.hash = ? AND k.expires > ? AND u.active = 1")
+      .bind(await sha(String(body.ticket || "")), t).first();
+    if (!user || !user.secret) return [{ error: "expired" }, 401];
+    if (user.locked_until > t) return [{ error: "locked" }, 429];
+    if (user.locked_until) await db.prepare("UPDATE users SET fails = 0, locked_until = 0 WHERE id = ? AND locked_until <= ?").bind(user.id, t).run();
+    const attempt = await db.prepare("UPDATE users SET fails = fails + 1 WHERE id = ? AND fails < 5 RETURNING fails").bind(user.id).first();
+    if (!attempt) return [{ error: "locked" }, 429];
+    const secret = await open(env, user.secret);
+    let match = 0;
+    for (const s of [-1, 0, 1].map((d) => Math.floor(t / 30) + d)) {
+      if ((await appCode(secret, s)) === String(body.code || "").trim()) match = s;
+    }
+    const fresh = match && (await db.prepare("UPDATE users SET step = ? WHERE id = ? AND step < ?").bind(match, user.id, match).run()).meta.changes;
+    if (!fresh) {
+      if (attempt.fails >= 5) await db.prepare("UPDATE users SET locked_until = ? WHERE id = ?").bind(t + LOCK, user.id).run();
+      return [{ error: "code" }, 401];
+    }
+    const used = await db.prepare("DELETE FROM tickets WHERE hash = ?").bind(user.ticket).run();
+    if (!used.meta.changes) return [{ error: "expired" }, 401];
+    await db.prepare("UPDATE users SET fails = 0, locked_until = 0, enrolled = 1 WHERE id = ?").bind(user.id).run();
+    if (!user.enrolled) ctx.waitUntil(sendMail(env, user.email, "Phone app added / Aplicación agregada",
+      "A phone app was just set up for your sign-in. If this was not you, call 917-530-0000.\n\nSe agregó una aplicación a su acceso. Si no fue usted, llame al 917-530-0000."));
+    const session = token();
+    await db.prepare("DELETE FROM sessions WHERE expires < ? OR seen < ?").bind(t, t - IDLE).run();
+    await db.prepare("INSERT INTO sessions (hash, user_id, seen, expires) VALUES (?, ?, ?, ?)").bind(await sha(session), user.id, t, t + SESSION_LIFE).run();
+    return [{ token: session }];
+  },
+  async "GET /me"({ me }) {
+    return me ? [{ name: me.name, email: me.email, lang: me.lang, staff: me.staff }] : [{ error: "signin" }, 401];
+  },
+  async "POST /auth/logout"({ db, me }) {
+    if (me) await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(me.hash).run();
+    return [{ ok: true }];
+  },
+  // Staff page: only emails listed in STAFF_EMAILS.
+  async "GET /staff/clients"({ env, db, me }) {
+    if (!me?.staff) return [{ error: "staff" }, 403];
+    const staff = staffList(env);
+    const { results } = await db.prepare("SELECT id, name, email, lang, active, enrolled FROM users ORDER BY name COLLATE NOCASE").all();
+    return [{ clients: results.filter((u) => !staff.includes(u.email)) }];
+  },
+  async "POST /staff/add"({ env, db, me, body }) {
+    if (!me?.staff) return [{ error: "staff" }, 403];
+    const email = cleanEmail(body.email), name = String(body.name || "").trim().slice(0, 100);
+    if (!email || !name) return [{ error: "fields" }, 400];
+    if (staffList(env).includes(email)) return [{ error: "exists" }, 409];
+    const r = await db.prepare("INSERT OR IGNORE INTO users (email, name, lang) VALUES (?, ?, ?)").bind(email, name, body.lang === "es" ? "es" : "en").run();
+    return r.meta.changes ? [{ ok: true }] : [{ error: "exists" }, 409];
+  },
+  async "POST /staff/change"({ env, db, me, body }) {
+    if (!me?.staff) return [{ error: "staff" }, 403];
+    const user = await db.prepare("SELECT id, email FROM users WHERE id = ?").bind(Number(body.id) || 0).first();
+    if (!user || staffList(env).includes(user.email)) return [{ error: "missing" }, 404];
+    const sql = {
+      off: "UPDATE users SET active = 0 WHERE id = ?",
+      on: "UPDATE users SET active = 1 WHERE id = ?",
+      reset: "UPDATE users SET secret = NULL, enrolled = 0, step = 0, fails = 0, locked_until = 0 WHERE id = ?",
+      remove: "DELETE FROM users WHERE id = ?",
+    };
+    if (!Object.hasOwn(sql, body.action)) return [{ error: "action" }, 400];
+    await db.prepare(sql[body.action]).bind(user.id).run();
+    if (body.action !== "on") { // end any open sign-in right away
+      await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
+      await db.prepare("DELETE FROM tickets WHERE user_id = ?").bind(user.id).run();
+      await db.prepare("DELETE FROM codes WHERE email = ?").bind(user.email).run();
+    }
+    return [{ ok: true }];
+  },
+};
+
+async function whoIs(env, db, request) {
+  const bearer = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (!bearer) return null;
+  const hash = await sha(bearer), t = now();
+  const user = await db.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires > ? AND s.seen > ? AND u.active = 1")
+    .bind(hash, t, t - IDLE).first();
+  if (!user) return null;
+  await db.prepare("UPDATE sessions SET seen = ? WHERE hash = ?").bind(t, hash).run();
+  return { ...user, hash, staff: staffList(env).includes(user.email) };
+}
+
+let ready = false;
+export default {
+  async fetch(request, env, ctx) {
+    const origin = request.headers.get("Origin") || "";
+    const sites = env.TEST_ORIGIN ? [...SITES, env.TEST_ORIGIN] : SITES;
+    if (!sites.includes(origin)) return new Response("Forbidden", { status: 403 });
+    const headers = {
+      "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST", "Cache-Control": "no-store", Vary: "Origin",
+    };
+    const reply = (body, status = 200) => Response.json(body, { status, headers });
+    if (request.method === "OPTIONS") return new Response(null, { headers });
+    const route = routes[request.method + " " + new URL(request.url).pathname];
+    if (!route) return reply({ error: "missing" }, 404);
+    if (!env.DB || String(env.DATA_KEY || "").length < 32 || !env.RESEND_API_KEY || !env.MAIL_FROM) return reply({ error: "setup" }, 503);
+    try {
+      const db = env.DB;
+      if (!ready) { await db.batch(TABLES.map((q) => db.prepare(q))); ready = true; }
+      const body = request.method === "POST" ? JSON.parse((await request.text()).slice(0, 4000) || "{}") : {};
+      const me = await whoIs(env, db, request);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const [data, status] = await route({ env, db, body, me, ip, ctx });
+      return reply(data, status);
+    } catch (e) {
+      console.log("portal error", e.message);
+      return reply({ error: "server" }, 500);
+    }
+  },
+};

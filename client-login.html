@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://client-portal.facesmart.workers.dev http://localhost:8787; base-uri 'none'; form-action 'self'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Client Login | Carlos Olivencia</title><link rel="icon" href="public/boriken-original-logo.svg?v=2">
+<link rel="stylesheet" href="public/site-header.css?v=2"><link rel="stylesheet" href="public/portal.css"></head><body>
+<header class="site-header"><a class="brand" href="index.html"><img src="public/boriken-original-logo.svg?v=2" alt="Borikèn logo"><span><b>Carlos Olivencia</b><small>PROFESSIONAL SERVICES</small></span></a><div class="header-actions"><nav class="desktop-nav" aria-label="Main navigation"><a href="index.html">Home</a><details class="site-services-menu"><summary>Services ▾</summary><div class="site-services-panel"><a href="services.html">All Services</a><a href="tax-preparation.html">Tax Preparation</a><a href="business-taxes.html">Business Taxes</a><a href="itin.html">ITIN Applications</a><a href="irs-letters.html">IRS Letters</a><a href="self-employed-taxes.html">Self-Employed Taxes</a><a href="document-preparation.html">Document Preparation</a><a href="notary-services.html">Notary Services</a><a href="quickbooks-accounting.html">Accounting Services</a><a href="translation-services.html">Translation Services</a><a href="tax-updates.html">Weekly Tax Desk</a><a href="n400-practice.html">N-400 Interview Practice</a></div></details><a href="about.html">About</a><a href="contact.html">Contact</a></nav><button type="button" id="lang" class="lang-btn">Español</button><details class="mobile-nav"><summary>Menu</summary><div class="mobile-panel"><a href="index.html">Home</a><a href="services.html">All Services</a><a class="mobile-sub" href="tax-preparation.html">Tax Preparation</a><a class="mobile-sub" href="business-taxes.html">Business Taxes</a><a class="mobile-sub" href="itin.html">ITIN Applications</a><a class="mobile-sub" href="irs-letters.html">IRS Letters</a><a class="mobile-sub" href="self-employed-taxes.html">Self-Employed Taxes</a><a class="mobile-sub" href="document-preparation.html">Document Preparation</a><a class="mobile-sub" href="notary-services.html">Notary Services</a><a class="mobile-sub" href="quickbooks-accounting.html">Accounting Services</a><a class="mobile-sub" href="translation-services.html">Translation Services</a><a href="tax-updates.html">Weekly Tax Desk</a><a href="n400-practice.html">N-400 Interview Practice</a><a href="about.html">About</a><a href="contact.html">Contact</a></div></details></div></header>
+<main class="card">
+<noscript>Please turn on JavaScript to sign in.</noscript>
+<p id="msg" role="alert" hidden></p>
+<section id="s-email" hidden><h1 data-t="title"></h1><p data-t="intro"></p>
+<form id="f-email"><label><span data-t="email"></span><input id="email" type="email" autocomplete="email" required></label><button data-t="send"></button></form></section>
+<section id="s-code" hidden><h1 data-t="check"></h1><p data-t="sent"></p>
+<form id="f-code"><label><span data-t="code"></span><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button data-t="next"></button></form>
+<button type="button" class="link restart" data-t="restart"></button></section>
+<section id="s-app" hidden><h1 data-t="second"></h1>
+<div id="setup" hidden><p data-t="setup1"></p><p data-t="setup2"></p><div id="qr"></div>
+<p><a id="openapp" data-t="open"></a></p><p><span data-t="key"></span><br><code id="key"></code></p></div>
+<p data-t="appintro" id="appintro"></p>
+<form id="f-app"><label><span data-t="appcode"></span><input id="appcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button data-t="signin"></button></form>
+<button type="button" class="link restart" data-t="restart"></button></section>
+<section id="s-home" hidden><h1 id="hello"></h1><p data-t="in"></p>
+<ul><li data-t="soon1"></li><li data-t="soon2"></li><li data-t="soon3"></li></ul><p data-t="help"></p>
+<button type="button" id="out" data-t="out"></button></section>
+<section id="s-staff" hidden><h2 data-t="staff"></h2>
+<form id="f-add" class="add"><label><span data-t="name"></span><input id="c-name" required maxlength="100"></label>
+<label><span data-t="email"></span><input id="c-email" type="email" required></label>
+<label><span data-t="language"></span><select id="c-lang"><option value="en">English</option><option value="es">Español</option></select></label>
+<button data-t="add"></button></form>
+<label><span data-t="find"></span><input id="find" type="search"></label>
+<ul id="clients"></ul></section>
+</main>
+<script src="public/vendor/qrcode.js"></script><script src="public/portal.js"></script></body></html>
