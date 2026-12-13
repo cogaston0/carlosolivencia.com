@@ -75,16 +75,14 @@ async function allow(db, key, max) {
 }
 
 const routes = {
-  // Step 1: email a code. The answer is the same whether or not the email is on the list.
+  // Step 1: email a code. New people get one too: that is how an account is created.
   async "POST /auth/start"({ env, db, body, ip, ctx }) {
     const email = cleanEmail(body.email);
     if (!email) return [{ error: "email" }, 400];
     if (!(await allow(db, "ip:" + ip, 10)) || !(await allow(db, "to:" + email, 3))) return [{ error: "wait" }, 429];
-    if (staffList(env).includes(email)) {
-      await db.prepare("INSERT OR IGNORE INTO users (email, name) VALUES (?, ?)").bind(email, email.split("@")[0]).run();
-    }
-    const user = await db.prepare("SELECT * FROM users WHERE email = ? AND active = 1").bind(email).first();
-    if (user) {
+    const user = await db.prepare("SELECT active FROM users WHERE email = ?").bind(email).first();
+    // Blocked people get nothing. Codes to new addresses are capped so the form cannot be used to flood inboxes.
+    if (user ? user.active : staffList(env).includes(email) || (await allow(db, "new", 20))) {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
       await db.prepare("INSERT OR REPLACE INTO codes (email, hash, expires, tries) VALUES (?, ?, ?, 0)")
         .bind(email, await mac(env, email + ":" + code), now() + CODE_LIFE).run();
@@ -102,8 +100,13 @@ const routes = {
     const row = await db.prepare("UPDATE codes SET tries = tries + 1 WHERE email = ? AND tries < 5 AND expires > ? RETURNING hash").bind(email, now()).first();
     if (!row || row.hash !== (await mac(env, email + ":" + String(body.code || "").trim()))) return [{ error: "code" }, 401];
     const used = await db.prepare("DELETE FROM codes WHERE email = ? AND hash = ?").bind(email, row.hash).run();
+    if (!used.meta.changes) return [{ error: "code" }, 401];
+    // The email is now proven. A new person gets an account that waits for staff approval.
+    const isStaff = staffList(env).includes(email);
+    await db.prepare("INSERT OR IGNORE INTO users (email, name, lang, pending) VALUES (?, ?, ?, ?)")
+      .bind(email, isStaff ? email.split("@")[0] : "", body.lang === "es" ? "es" : "en", isStaff ? 0 : 1).run();
     const user = await db.prepare("SELECT * FROM users WHERE email = ? AND active = 1").bind(email).first();
-    if (!used.meta.changes || !user) return [{ error: "code" }, 401];
+    if (!user) return [{ error: "code" }, 401];
     const ticket = token();
     await db.prepare("DELETE FROM tickets WHERE expires < ? OR user_id = ?").bind(now(), user.id).run();
     await db.prepare("INSERT INTO tickets (hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha(ticket), user.id, now() + CODE_LIFE).run();
@@ -145,7 +148,19 @@ const routes = {
     return [{ token: session }];
   },
   async "GET /me"({ me }) {
-    return me ? [{ name: me.name, email: me.email, lang: me.lang, staff: me.staff }] : [{ error: "signin" }, 401];
+    return me ? [{ name: me.name, email: me.email, lang: me.lang, staff: me.staff, pending: !me.staff && !!me.pending }] : [{ error: "signin" }, 401];
+  },
+  // A new person gives their name once; staff are told someone is waiting.
+  async "POST /me/name"({ env, db, me, body, ctx }) {
+    if (!me) return [{ error: "signin" }, 401];
+    const name = String(body.name || "").trim().slice(0, 100);
+    if (!name) return [{ error: "name" }, 400];
+    const r = await db.prepare("UPDATE users SET name = ? WHERE id = ? AND name = ''").bind(name, me.id).run();
+    if (r.meta.changes) {
+      for (const to of staffList(env)) ctx.waitUntil(sendMail(env, to, "New account waiting for approval",
+        `${name} (${me.email}) created an account. Sign in at https://carlosolivencia.com/client-login.html to approve or remove it.`));
+    }
+    return [{ ok: true }];
   },
   async "POST /auth/logout"({ db, me }) {
     if (me) await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(me.hash).run();
@@ -155,7 +170,7 @@ const routes = {
   async "GET /staff/clients"({ env, db, me }) {
     if (!me?.staff) return [{ error: "staff" }, 403];
     const staff = staffList(env);
-    const { results } = await db.prepare("SELECT id, name, email, lang, active, enrolled FROM users ORDER BY name COLLATE NOCASE").all();
+    const { results } = await db.prepare("SELECT id, name, email, lang, active, enrolled, pending FROM users ORDER BY pending DESC, name COLLATE NOCASE").all();
     return [{ clients: results.filter((u) => !staff.includes(u.email)) }];
   },
   async "POST /staff/add"({ env, db, me, body }) {
@@ -166,11 +181,12 @@ const routes = {
     const r = await db.prepare("INSERT OR IGNORE INTO users (email, name, lang) VALUES (?, ?, ?)").bind(email, name, body.lang === "es" ? "es" : "en").run();
     return r.meta.changes ? [{ ok: true }] : [{ error: "exists" }, 409];
   },
-  async "POST /staff/change"({ env, db, me, body }) {
+  async "POST /staff/change"({ env, db, me, body, ctx }) {
     if (!me?.staff) return [{ error: "staff" }, 403];
-    const user = await db.prepare("SELECT id, email FROM users WHERE id = ?").bind(Number(body.id) || 0).first();
+    const user = await db.prepare("SELECT id, email, lang, pending FROM users WHERE id = ?").bind(Number(body.id) || 0).first();
     if (!user || staffList(env).includes(user.email)) return [{ error: "missing" }, 404];
     const sql = {
+      approve: "UPDATE users SET pending = 0 WHERE id = ?",
       off: "UPDATE users SET active = 0 WHERE id = ?",
       on: "UPDATE users SET active = 1 WHERE id = ?",
       reset: "UPDATE users SET secret = NULL, enrolled = 0, step = 0, fails = 0, locked_until = 0 WHERE id = ?",
@@ -178,7 +194,11 @@ const routes = {
     };
     if (!Object.hasOwn(sql, body.action)) return [{ error: "action" }, 400];
     await db.prepare(sql[body.action]).bind(user.id).run();
-    if (body.action !== "on") { // end any open sign-in right away
+    if (body.action === "approve" && user.pending) {
+      ctx.waitUntil(sendMail(env, user.email, user.lang === "es" ? "Su cuenta fue aprobada" : "Your account is approved",
+        (user.lang === "es" ? "Su cuenta fue aprobada. Entre en " : "Your account is approved. Sign in at ") + "https://carlosolivencia.com/client-login.html"));
+    }
+    if (body.action !== "on" && body.action !== "approve") { // end any open sign-in right away
       await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
       await db.prepare("DELETE FROM tickets WHERE user_id = ?").bind(user.id).run();
       await db.prepare("DELETE FROM codes WHERE email = ?").bind(user.email).run();
@@ -215,7 +235,13 @@ export default {
     if (!env.DB || String(env.DATA_KEY || "").length < 32 || !env.RESEND_API_KEY || !env.MAIL_FROM) return reply({ error: "setup" }, 503);
     try {
       const db = env.DB;
-      if (!ready) { await db.batch(TABLES.map((q) => db.prepare(q))); ready = true; }
+      if (!ready) {
+        await db.batch(TABLES.map((q) => db.prepare(q)));
+        // Adds the approval column to a database made by the first version.
+        await db.prepare("ALTER TABLE users ADD COLUMN pending INTEGER NOT NULL DEFAULT 0").run()
+          .catch((e) => { if (!/duplicate column/i.test(e.message)) throw e; });
+        ready = true;
+      }
       const body = request.method === "POST" ? JSON.parse((await request.text()).slice(0, 4000) || "{}") : {};
       const me = await whoIs(env, db, request);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";

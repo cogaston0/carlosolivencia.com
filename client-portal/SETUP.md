@@ -13,6 +13,8 @@ You do these once. No keys or passwords go into GitHub.
    - Variable MAIL_FROM: for example  Carlos Olivencia <login@carlosolivencia.com>
 6. **Publish the page** (client-login.html) and test it with your own email.
 
+Anyone can create an account. It stays waiting until you or your co-worker press "Approve".
+
 If someone loses their phone, confirm who they are, then press "Reset phone" next to their name.
 If a staff member loses theirs, remove their row from the users table in the D1 database; signing in creates it again.
 

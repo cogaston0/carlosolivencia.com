@@ -20,7 +20,10 @@
 <button type="button" class="link restart" data-t="restart"></button></section>
 <section id="s-home" hidden><h1 id="hello"></h1><p data-t="in"></p>
 <ul><li data-t="soon1"></li><li data-t="soon2"></li><li data-t="soon3"></li></ul><p data-t="help"></p>
-<button type="button" id="out" data-t="out"></button></section>
+<button type="button" class="out" data-t="out"></button></section>
+<section id="s-wait" hidden><h1 id="hello2"></h1>
+<form id="f-name" hidden><label><span data-t="whoname"></span><input id="myname" autocomplete="name" maxlength="100" required></label><button data-t="save"></button></form>
+<p id="waiting" data-t="waiting" hidden></p><p data-t="help"></p><button type="button" class="out" data-t="out"></button></section>
 <section id="s-staff" hidden><h2 data-t="staff"></h2>
 <form id="f-add" class="add"><label><span data-t="name"></span><input id="c-name" required maxlength="100"></label>
 <label><span data-t="email"></span><input id="c-email" type="email" required></label>
@@ -29,4 +32,4 @@
 <label><span data-t="find"></span><input id="find" type="search"></label>
 <ul id="clients"></ul></section>
 </main>
-<script src="public/vendor/qrcode.js"></script><script src="public/portal.js?v=2"></script></body></html>
+<script src="public/vendor/qrcode.js"></script><script src="public/portal.js?v=3"></script></body></html>
