@@ -50,39 +50,39 @@ menu.onchange=()=>{const c=menu.value,top=document.getElementById("siteLanguageS
 document.addEventListener("change",e=>{if(e.target.id!=="siteLanguageSelect"||!e.target.value)return;const next=pick(e.target.value);if(next!==lang){lang=next;paint()}});
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
-/* Answer by voice: the page reads each question and listens for yes or no, in the language on screen. */
+/* Answer by voice: one tap starts the microphone and it stays on for every question. The page does not talk, so the phone is free to listen. */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-const V={en:{start:"🎤 Answer by voice",stop:"⏹ Stop",listen:"🎤 Listening… say yes or no",tap:"🎤 Tap, then say yes or no",note:"Your phone or browser's voice service hears what you say."},
-es:{start:"🎤 Contestar hablando",stop:"⏹ Parar",listen:"🎤 Escuchando… diga sí o no",tap:"🎤 Toque y diga sí o no",note:"El servicio de voz de su teléfono o navegador escucha lo que dice."}};
-let talking=false,rec=null,run=0;
+const V={en:{start:"🎤 Answer by voice",stop:"⏹ Stop",wait:"Starting the microphone…",listen:"🎤 Listening… say yes or no",tap:"🎤 The microphone stopped. Tap here.",blocked:"The microphone is blocked. Allow it in your phone's settings.",none:"This phone or browser cannot hear answers. Try Safari or Chrome.",note:"Your phone or browser's voice service hears what you say."},
+es:{start:"🎤 Contestar hablando",stop:"⏹ Parar",wait:"Abriendo el micrófono…",listen:"🎤 Escuchando… diga sí o no",tap:"🎤 El micrófono se paró. Toque aquí.",blocked:"El micrófono está bloqueado. Permítalo en los ajustes del teléfono.",none:"Este teléfono o navegador no puede oír respuestas. Pruebe Safari o Chrome.",note:"El servicio de voz de su teléfono o navegador escucha lo que dice."}};
+let talking=false,rec=null,used={},last=0,starts=[],state="wait",code="";
 const speechCode=()=>{if(lang==="es")return"es-US";const c=chosen();return !c||c==="en"?"en-US":c==="iw"?"he":c};
 function quietRec(){const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}}
-function hush(){talking=false;run++;quietRec();window.speechSynthesis?.cancel();root.querySelectorAll(".q").forEach(q=>q.classList.remove("now"));root.querySelector(".qmic")?.remove();const b=root.querySelector(".mic");if(b)b.textContent=V[lang].start}
-const say=text=>new Promise(done=>{const ss=window.speechSynthesis;if(!ss)return done();const u=new SpeechSynthesisUtterance(text);u.lang=speechCode();window.femaleVoice?.(u);let over=false;const end=()=>{if(!over){over=true;done()}};u.onend=u.onerror=end;setTimeout(end,Math.min(2500+text.length*90,12000));ss.cancel();ss.speak(u)});
-/* yes/no words: the English and Spanish ones plus whatever the two buttons say after translation */
-function meaning(heard,yesBtn,noBtn){const clean=t=>t.toLowerCase().replace(/[.,!?¿¡。，！？]/g," ").trim();
-const has=(t,w)=>/[\u0E00-\u0E7F\u3040-\u30ff\u3400-\u9fff]/.test(w)?t.includes(w):(" "+t+" ").includes(" "+w+" ");
-const yes=["yes","yeah","yep","sí",clean(yesBtn.innerText)],no=["no","nope",clean(noBtn.innerText)];
-for(const raw of heard){const t=clean(raw);if(no.some(w=>w&&has(t,w)))return false;if(yes.some(w=>w&&has(t,w)))return true}return null}
-/* Some phones never say they are finished, so answer on the first yes or no heard and give up after 7 seconds. */
-const hear=(yesBtn,noBtn)=>new Promise(done=>{quietRec();const r=rec=new Rec();let over=false;
-const end=got=>{if(over)return;over=true;clearTimeout(timer);if(rec===r)quietRec();done(got)};const timer=setTimeout(()=>end(null),7000);
-r.lang=speechCode();r.interimResults=true;r.maxAlternatives=4;
-r.onresult=e=>{const heard=[];Array.from(e.results).forEach(x=>Array.from(x).forEach(a=>heard.push(a.transcript)));const h=root.querySelector(".heard");if(h&&heard[0])h.textContent="“"+heard[0].trim()+"”";const got=meaning(heard,yesBtn,noBtn);if(got!==null)end(got)};
-r.onerror=r.onend=()=>end(null);try{r.start()}catch(e){end(null)}});
-/* one question at a time; the microphone button on the question always works, even if the phone will not listen by itself */
-async function listen(row,mine){const [y,no]=row.querySelectorAll(".answers button"),m=row.querySelector(".qmic"),t=V[lang];if(!m)return;
-m.textContent=t.listen;const got=await hear(y,no);if(mine!==run)return;if(got===null){m.textContent=t.tap;return}(got?y:no).click()}
-async function step(){const mine=++run;quietRec();const rows=Array.from(root.querySelectorAll(".q")),n=Q.findIndex(q=>!(q[0] in ans));
-root.querySelector(".qmic")?.remove();rows.forEach(q=>q.classList.remove("now"));
+const clearRow=()=>{root.querySelectorAll(".q").forEach(q=>q.classList.remove("now"));root.querySelector(".qmic")?.remove();root.querySelector(".heard")?.remove()};
+function hush(){talking=false;quietRec();clearRow();const b=root.querySelector(".mic");if(b)b.textContent=V[lang].start}
+function show(next){state=next;const m=root.querySelector(".qmic");if(m)m.textContent=V[lang][state]+(code&&state!=="listen"?" ("+code+")":"")}
+/* every yes (true) and no (false) in the words heard, in the order said */
+function answersIn(text,yesBtn,noBtn){const clean=t=>t.toLowerCase().replace(/[.,!?¿¡。，！？]/g," ").replace(/\s+/g," ").trim();
+const t=" "+clean(text)+" ",found=new Map();
+[[true,["yes","yeah","yep","sí",clean(yesBtn.innerText)]],[false,["no","nope",clean(noBtn.innerText)]]].forEach(([v,words])=>words.forEach(w=>{if(!w)return;const k=/[\u0E00-\u0E7F\u3040-\u30ff\u3400-\u9fff]/.test(w)?w:" "+w+" ";for(let i=t.indexOf(k);i>-1;i=t.indexOf(k,i+w.length))found.set(k[0]===" "?i+1:i,v)}));
+return Array.from(found.keys()).sort((x,y)=>x-y).map(i=>found.get(i))}
+function onWords(e){for(let i=e.resultIndex||0;i<e.results.length;i++){const row=root.querySelector(".q.now");if(!row)return;const [y,n]=row.querySelectorAll(".answers button"),alts=Array.from(e.results[i]).map(a=>a.transcript);
+const h=root.querySelector(".heard");if(h&&alts[0])h.textContent="“"+alts[0].trim()+"”";
+const all=alts.map(a=>answersIn(a,y,n)).find(a=>a.length)||[],seen=used[i]||0;if(all.length<=seen)continue;used[i]=all.length;
+if(Date.now()-last<900)continue;last=Date.now();(all[all.length-1]?y:n).click()}}
+function listen(){quietRec();used={};code="";const r=rec=new Rec();r.lang=speechCode();r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
+r.onstart=r.onaudiostart=()=>{if(rec===r)show("listen")};r.onresult=e=>{if(rec===r)onWords(e)};
+r.onerror=e=>{if(rec!==r)return;const err=e.error||"";if(err==="no-speech"||err==="aborted")return;code=err;if(err==="not-allowed")show("blocked");else if(err==="service-not-allowed"||err==="language-not-supported"||err==="audio-capture")show("none");else show("tap")};
+/* phones stop listening on their own: start again, but not endlessly */
+r.onend=()=>{if(rec!==r||!talking)return;rec=null;if(state==="blocked"||state==="none")return;const now=Date.now();starts=starts.filter(x=>now-x<10000);if(starts.length>=5){show("tap");return}starts.push(now);listen()};
+show("wait");try{r.start()}catch(e){rec=null;show("tap")}}
+function step(){const rows=Array.from(root.querySelectorAll(".q")),n=Q.findIndex(q=>!(q[0] in ans));clearRow();
 if(n<0){hush();root.querySelector(".actions.show button").click();return}
-const row=rows[n],t=V[lang];row.classList.add("now");const m=btn(t.tap,()=>{const id=++run;window.speechSynthesis?.cancel();listen(row,id)},"qmic");row.append(m);row.scrollIntoView({behavior:"smooth",block:"center"});
-root.querySelector(".heard").textContent="";await say(row.querySelector("b").innerText);if(mine!==run)return;listen(row,mine)}
+const row=rows[n];row.classList.add("now");row.append(btn("",()=>{starts=[];listen()},"qmic"),el("p","heard"));show(state);row.scrollIntoView({behavior:"smooth",block:"center"})}
 function paint(){hush();const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;const box=root.closest("main");box.classList.toggle("notranslate",lang==="es");box.setAttribute("translate",lang==="es"?"no":"yes");
 const l=el("div","langs");l.append(menu);
 root.append(l,el("h1","",t.h),el("p","",t.intro),el("p","warn",t.safe));
-if(Rec){const v=V[lang],box=el("div","voice");const mic=btn(v.start,()=>{if(talking){hush();return}talking=true;mic.textContent=v.stop;step()},"mic");
-box.append(mic,el("p","heard"),el("p","small",v.note));root.append(box)}
+if(Rec){const v=V[lang],box=el("div","voice");const mic=btn(v.start,()=>{if(talking){hush();return}talking=true;mic.textContent=v.stop;starts=[];state="wait";listen();step()},"mic");
+box.append(mic,el("p","small",v.note));root.append(box)}
 Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;Array.from(r.children).forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});if(done)list();if(talking)step()},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
 const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions show");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;list();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
 if(done)list();}
