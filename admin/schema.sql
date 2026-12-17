@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS registry (id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Unverified' CHECK(status IN ('Unverified','Working','Warning','Failed','Pending')),url TEXT,notes TEXT NOT NULL DEFAULT '',checked_at TEXT,updated_at TEXT);
+CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,component_id TEXT NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
