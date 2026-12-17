@@ -1,7 +1,7 @@
-/* "What do I need?" questions and personal list of tax papers. Nothing typed, nothing saved or sent. */
+/* "What do I need?" questions and personal list of tax papers. Checklist answers stay on the page unless shared by the visitor. */
 (()=>{"use strict";
-const UI={en:{h:"What do I need for my taxes?",intro:"Tap your answers. You will get your own list, and where to get each paper. For your 2026 tax return (filed in 2027).",safe:"We never ask for your Social Security, ITIN or bank numbers. Your answers are not saved.",yes:"Yes",no:"No",go:"Show my list",need:"Please answer every question.",list:"Your list",how:"How to get it: ",ask:"Ask the assistant",call:"Do my taxes for me: 917-530-0000",print:"Print my list",again:"Start over",self:"Prepare it myself online: coming soon.",note:"This is a starting list. Your situation may need more papers."},
-es:{h:"¿Qué necesito para mis impuestos?",intro:"Toque sus respuestas. Recibirá su propia lista y dónde conseguir cada papel. Para su declaración de 2026 (se presenta en 2027).",safe:"Nunca le pedimos números de Seguro Social, ITIN ni de banco. Sus respuestas no se guardan.",yes:"Sí",no:"No",go:"Ver mi lista",need:"Conteste todas las preguntas.",list:"Su lista",how:"Cómo conseguirlo: ",ask:"Preguntar al asistente",call:"Háganme los impuestos: 917-530-0000",print:"Imprimir mi lista",again:"Empezar de nuevo",self:"Prepararlos yo mismo en línea: pronto.",note:"Esta es una lista inicial. Su caso puede necesitar más papeles."}};
+const UI={en:{h:"What do I need for my taxes?",intro:"Tap your answers. You will get your own list, and where to get each paper. For your 2026 tax return (filed in 2027).",safe:"We never ask for your Social Security, ITIN or bank numbers. Your answers are not saved.",yes:"Yes",no:"No",go:"Show my list",need:"Please answer every question.",list:"Your list",how:"How to get it: ",ask:"Ask the assistant",call:"Do my taxes for me: 917-530-0000",print:"Print my list",again:"Start over",note:"This is a starting list. Your situation may need more papers."},
+es:{h:"¿Qué necesito para mis impuestos?",intro:"Toque sus respuestas. Recibirá su propia lista y dónde conseguir cada papel. Para su declaración de 2026 (se presenta en 2027).",safe:"Nunca le pedimos números de Seguro Social, ITIN ni de banco. Sus respuestas no se guardan.",yes:"Sí",no:"No",go:"Ver mi lista",need:"Conteste todas las preguntas.",list:"Su lista",how:"Cómo conseguirlo: ",ask:"Preguntar al asistente",call:"Háganme los impuestos: 917-530-0000",print:"Imprimir mi lista",again:"Empezar de nuevo",note:"Esta es una lista inicial. Su caso puede necesitar más papeles."}};
 /* each question: id, English, Spanish */
 const Q=[["job","Did you work for an employer who paid you a W-2?","¿Trabajó para un patrono que le da un W-2?"],
 ["self","Did you work for yourself (gig, cash, 1099, own business)?","¿Trabajó por su cuenta (apps, efectivo, 1099, negocio propio)?"],
@@ -91,8 +91,146 @@ box.append(mic,el("p","small",v.note));root.append(box)}
 Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;Array.from(r.children).forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});if(done)list();if(talking)step()},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
 const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions show");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;list();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
 if(done)list();}
-function list(){const t=UI[lang],i=lang==="es"?2:1;document.getElementById("result")?.remove();const out=el("div");out.id="result";root.append(out);const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";out.append(h);
+
+const ESTIMATE = {
+  en: {
+    open: "Tap to get an estimate", self: "Do it myself", soon: "Coming soon",
+    name: "Name", contact: "Phone or email", language: "Preferred language",
+    review: "Preview message", heading: "Review your message",
+    privacy: "The message includes your contact information and all 12 checklist answers. Leave out Social Security, ITIN and bank numbers.",
+    send: "Your email or text app opens a draft for you to send. Carlos will reply with your price.",
+    email: "Open email", sms: "Open text message", copy: "Copy message",
+    copied: "Message copied.", paste: "If the text draft opens blank, paste the message before sending.",
+    manual: "Select and copy the message from the preview.", missing: "Please fill in all three fields.",
+    subject: "Tax preparation estimate request"
+  },
+  es: {
+    open: "Toque para pedir una cotización", self: "Preparar mis propios impuestos", soon: "Próximamente",
+    name: "Nombre", contact: "Teléfono o correo electrónico", language: "Idioma de preferencia",
+    review: "Ver el mensaje", heading: "Revise su mensaje",
+    privacy: "El mensaje incluye sus datos de contacto y las 12 respuestas. Omita los números de Seguro Social, ITIN y de cuentas bancarias.",
+    send: "Su aplicación de correo o mensajes abrirá un borrador para que usted lo envíe. Carlos le responderá con el precio.",
+    email: "Abrir correo", sms: "Abrir mensaje de texto", copy: "Copiar mensaje",
+    copied: "Mensaje copiado.", paste: "Si se abre un borrador de texto vacío, pegue el mensaje antes de enviarlo.",
+    manual: "Seleccione y copie el mensaje de la vista previa.", missing: "Complete los tres campos.",
+    subject: "Solicitud de cotización para preparar impuestos"
+  }
+};
+
+function addResultOptions(out) {
+  const t = ESTIMATE[lang];
+  const options = el("div", "result-options");
+  const form = el("form", "estimate-form");
+  form.id = "estimate-form";
+  form.hidden = true;
+  const open = btn(t.open, () => {
+    form.hidden = !form.hidden;
+    open.setAttribute("aria-expanded", String(!form.hidden));
+    if (!form.hidden) name.focus();
+  }, "estimate-open");
+  open.setAttribute("aria-controls", form.id);
+  open.setAttribute("aria-expanded", "false");
+
+  function addField(labelText, autocomplete) {
+    const label = el("label");
+    const input = el("input", "notranslate");
+    input.setAttribute("translate", "no");
+    input.required = true;
+    input.maxLength = 100;
+    input.autocomplete = autocomplete;
+    label.append(el("span", "", labelText), input);
+    form.append(label);
+    return input;
+  }
+
+  form.append(el("p", "", t.privacy));
+  const name = addField(t.name, "name");
+  const contact = addField(t.contact, "off");
+  const language = addField(t.language, "language");
+  const review = el("button", "", t.review);
+  review.type = "submit";
+  const validation = el("p");
+  validation.setAttribute("role", "alert");
+
+  const preview = el("div", "estimate-preview");
+  preview.hidden = true;
+  const message = el("textarea", "notranslate");
+  message.readOnly = true;
+  message.rows = 9;
+  message.setAttribute("translate", "no");
+  const heading = el("h3", "", t.heading);
+  heading.id = "estimate-preview-heading";
+  message.setAttribute("aria-labelledby", heading.id);
+  const email = el("a", "button main", t.email);
+  const sms = el("a", "button main", t.sms);
+  const status = el("p");
+  status.setAttribute("role", "status");
+  const copy = btn(t.copy, async () => {
+    try {
+      await navigator.clipboard.writeText(message.value);
+      status.textContent = t.copied;
+    } catch {
+      message.focus();
+      message.select();
+      status.textContent = t.manual;
+    }
+  });
+
+  const channels = el("div", "actions");
+  channels.append(email, sms, copy);
+  preview.append(heading, message, el("p", "", t.send), channels, el("p", "", t.paste), status);
+  form.append(review, validation, preview);
+
+  form.addEventListener("input", () => {
+    preview.hidden = true;
+    validation.textContent = "";
+    status.textContent = "";
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const fields = [name, contact, language].map(input => input.value.trim());
+    if (fields.some(value => !value)) {
+      validation.textContent = t.missing;
+      [name, contact, language][fields.findIndex(value => !value)].focus();
+      return;
+    }
+    const index = lang === "es" ? 2 : 1;
+    const answers = Q.map(question => question[index] + " " + UI[lang][ans[question[0]] ? "yes" : "no"]);
+    message.value = [
+      t.subject,
+      t.name + ": " + fields[0],
+      t.contact + ": " + fields[1],
+      t.language + ": " + fields[2],
+      "",
+      ...answers
+    ].join("\n");
+    const body = encodeURIComponent(message.value);
+    email.href = "mailto:cogaston@carlosolivencia.com?subject=" + encodeURIComponent(t.subject) + "&body=" + body;
+    const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    sms.href = "sms:+19175300000" + (appleMobile ? "&" : "?") + "body=" + body;
+    preview.hidden = false;
+    message.focus();
+  });
+
+  const selfInfo = el("p");
+  selfInfo.id = "self-filing-info";
+  selfInfo.hidden = true;
+  const self = btn(t.self, () => {
+    selfInfo.hidden = !selfInfo.hidden;
+    self.setAttribute("aria-expanded", String(!selfInfo.hidden));
+  });
+  self.setAttribute("aria-controls", selfInfo.id);
+  self.setAttribute("aria-expanded", "false");
+  const phone = el("a", "", "917-530-0000");
+  phone.href = "tel:+19175300000";
+  selfInfo.append(el("span", "", t.soon + ". "), phone);
+  options.append(open, form, self, selfInfo);
+  out.append(options);
+}
+
+function list(){const t=UI[lang],i=lang==="es"?2:1;document.getElementById("result")?.remove();const out=el("div");out.id="result";root.append(out);const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";out.append(h);addResultOptions(out);
 D.filter(d=>!d[0]||ans[d[0]]).forEach(d=>{const [title,how]=d[i];const c=el("div","doc");c.append(el("h3","","✓ "+title),el("p","",t.how+how));const a=btn(t.ask,null);a.dataset.aiAsk=(lang==="es"?"¿Cómo consigo esto para mis impuestos?: ":"How do I get this for my taxes?: ")+title;a.dataset.lang=lang;const c2=chosen();if(c2&&c2!=="en"&&c2!=="es"){const n=Array.from(menu.options).find(o=>o.value===c2);a.dataset.aiAsk+=" Answer in "+(n?n.text:c2)+"."}c.append(a);out.append(c)});
-out.append(el("p","warn",t.note));const acts=el("div","actions");const call=el("a","button main",t.call);call.href="tel:+19175300000";acts.append(call,btn(t.print,()=>window.print()),btn(t.again,()=>{Object.keys(ans).forEach(k=>delete ans[k]);done=false;paint();scrollTo(0,0)}));out.append(acts,el("p","",t.self))}
+out.append(el("p","warn",t.note));const acts=el("div","actions");const call=el("a","button main",t.call);call.href="tel:+19175300000";acts.append(call,btn(t.print,()=>window.print()),btn(t.again,()=>{Object.keys(ans).forEach(k=>delete ans[k]);done=false;paint();scrollTo(0,0)}));out.append(acts)}
 paint();
 })();
