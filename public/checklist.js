@@ -55,7 +55,8 @@ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const V={en:{start:"🎤 Answer by voice",stop:"⏹ Stop",wait:"Starting the microphone…",listen:"🎤 Listening… say yes or no",tap:"🎤 The microphone stopped. Tap here.",blocked:"The microphone is blocked. Allow it in your phone's settings.",none:"This phone or browser cannot hear answers. Try Safari or Chrome.",note:"Your phone or browser's voice service hears what you say."},
 es:{start:"🎤 Contestar hablando",stop:"⏹ Parar",wait:"Abriendo el micrófono…",listen:"🎤 Escuchando… diga sí o no",tap:"🎤 El micrófono se paró. Toque aquí.",blocked:"El micrófono está bloqueado. Permítalo en los ajustes del teléfono.",none:"Este teléfono o navegador no puede oír respuestas. Pruebe Safari o Chrome.",note:"El servicio de voz de su teléfono o navegador escucha lo que dice."}};
 let talking=false,rec=null,used={},last=0,starts=[],state="wait",code="",talk=0;
-function say(text){const ss=window.speechSynthesis;if(!ss)return;const u=new SpeechSynthesisUtterance(text),id=++talk;u.lang=speechCode();window.femaleVoice?.(u);const end=()=>{if(id===talk&&speaking){speaking=false;last=0}};speaking=true;u.onend=u.onerror=end;setTimeout(end,Math.min(2500+text.length*90,12000));if(ss.speaking||ss.pending)ss.cancel();ss.speak(u)}
+function say(text){const ss=window.speechSynthesis;if(!ss)return;const u=new SpeechSynthesisUtterance(text),id=++talk,from=Date.now();u.lang=speechCode();window.femaleVoice?.(u);speaking=true;
+const end=()=>{if(id===talk&&speaking){speaking=false;last=0;clearInterval(poll)}};u.onend=u.onerror=end;const poll=setInterval(()=>{const t=Date.now()-from;if(id!==talk)clearInterval(poll);else if((t>800&&!ss.speaking)||t>Math.min(1500+text.length*75,11000))end()},200);if(ss.speaking||ss.pending)ss.cancel();ss.speak(u)}
 let speaking=false;
 const speechCode=()=>{if(lang==="es")return"es-US";const c=chosen();return !c||c==="en"?"en-US":c==="iw"?"he":c};
 function quietRec(){const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}}
@@ -69,7 +70,8 @@ const t=" "+clean(text)+" ",found=new Map();
 return Array.from(found.keys()).sort((x,y)=>x-y).map(i=>found.get(i))}
 function onWords(e){for(let i=e.resultIndex||0;i<e.results.length;i++){const row=root.querySelector(".q.now");if(!row)return;const [y,n]=row.querySelectorAll(".answers button"),alts=Array.from(e.results[i]).map(a=>a.transcript);
 const h=root.querySelector(".heard");if(h&&alts[0])h.textContent="“"+alts[0].trim()+"”";
-const all=alts.map(a=>answersIn(a,y,n)).find(a=>a.length)||[],seen=used[i]||0;if(all.length<=seen)continue;used[i]=all.length;
+const norm=t=>t.toLowerCase().replace(/[.,!?¿¡。，！？]/g," ").replace(/\s+/g," ").trim(),now=norm(alts[0]||""),before=used[i]||"";if(now===before)continue;used[i]=now;
+const fresh=before&&now.startsWith(before)?[now.slice(before.length)]:alts,all=fresh.map(a=>answersIn(a,y,n)).find(a=>a.length)||[];if(!all.length)continue;
 if(speaking)continue;
 if(Date.now()-last<900)continue;last=Date.now();(all[all.length-1]?y:n).click()}}
 function listen(){quietRec();used={};code="";const r=rec=new Rec();r.lang=speechCode();r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
