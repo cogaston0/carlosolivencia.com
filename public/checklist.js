@@ -35,16 +35,29 @@ const D=[
 ["rent",["How much rent you paid and your landlord's name","Use receipts, money order stubs or bank records."],["Cuánto pagó de renta y el nombre del casero","Use recibos, talones de giros o estados de banco."]],
 ["home",["Form 1098 (mortgage interest) and property tax bills","Your mortgage company's website, and your city or county tax office."],["Formulario 1098 (intereses hipotecarios) y recibos de impuesto de propiedad","La página del banco de su hipoteca y la oficina de impuestos."]],
 ["itin",["Passport for each person who needs an ITIN","Get or renew it at that country's consulate. Carlos is an IRS Certified Acceptance Agent: he can verify it and prepare Form W-7."],["Pasaporte de cada persona que necesita ITIN","Sáquelo o renuévelo en el consulado de ese país. Carlos es Agente Certificado de Aceptación del IRS: puede verificarlo y preparar el W-7."]]];
-const root=document.getElementById("quiz"),ans={};let lang=(navigator.language||"en").startsWith("es")?"es":"en",done=false;
+const root=document.getElementById("quiz"),ans={};let done=false;
+/* All languages: our own Spanish is used for Spanish; every other language is translated from the English text. */
+const chosen=()=>{const m=document.cookie.match(/(?:^|; )googtrans=\/en\/([^;]+)/);let c="";try{c=localStorage.getItem("carlosLanguage")||""}catch(e){}return c||(m?decodeURIComponent(m[1]):"")};
+const pick=c=>c?(c==="es"?"es":"en"):((navigator.language||"en").startsWith("es")?"es":"en");
+let lang=pick(chosen());
+/* the page's own language menu, a copy of the full list in the header */
+const menu=el_("select","notranslate");menu.setAttribute("translate","no");menu.setAttribute("aria-label","Language / Idioma");
+function el_(tag,cls){const e=document.createElement(tag);e.className=cls;return e}
+function fill(){const top=document.getElementById("siteLanguageSelect");const full=top&&top.options.length>2;menu.textContent="";menu.add(new Option("🌐 Language / Idioma",""));
+if(full)Array.from(top.options).slice(1).forEach(o=>menu.add(new Option(o.text,o.value)));else{menu.add(new Option("English","en"));menu.add(new Option("Spanish","es"))}return full}
+fill();let tries=0;const wait=setInterval(()=>{const top=document.getElementById("siteLanguageSelect");if((top&&top.options.length>2&&fill())||++tries>200)clearInterval(wait)},150);
+menu.onchange=()=>{const c=menu.value,top=document.getElementById("siteLanguageSelect");if(!c||!top)return;if(!Array.from(top.options).some(o=>o.value===c))top.add(new Option(c,c));top.value=c;top.dispatchEvent(new Event("change",{bubbles:true}))};
+document.addEventListener("change",e=>{if(e.target.id!=="siteLanguageSelect"||!e.target.value)return;const next=pick(e.target.value);if(next!==lang){lang=next;paint()}});
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
-function paint(){const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;
-const l=el("div","langs");[["en","English"],["es","Español"]].forEach(([k,n])=>l.append(btn(n,()=>{lang=k;paint()},lang===k?"on":"")));
+function paint(){const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;const box=root.closest("main");box.classList.toggle("notranslate",lang==="es");box.setAttribute("translate",lang==="es"?"no":"yes");
+const l=el("div","langs");l.append(menu);
 root.append(l,el("h1","",t.h),el("p","",t.intro),el("p","warn",t.safe));
-Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;const y=scrollY;paint();scrollTo(0,y)},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
-const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;paint();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
-if(!done)return;const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";root.append(h);
-D.filter(d=>!d[0]||ans[d[0]]).forEach(d=>{const [title,how]=d[i];const c=el("div","doc");c.append(el("h3","","✓ "+title),el("p","",t.how+how));const a=btn(t.ask,null);a.dataset.aiAsk=(lang==="es"?"¿Cómo consigo esto para mis impuestos?: ":"How do I get this for my taxes?: ")+title;a.dataset.lang=lang;c.append(a);root.append(c)});
-root.append(el("p","warn",t.note));const acts=el("div","actions");const call=el("a","button main",t.call);call.href="tel:+19175300000";acts.append(call,btn(t.print,()=>window.print()),btn(t.again,()=>{Object.keys(ans).forEach(k=>delete ans[k]);done=false;paint();scrollTo(0,0)}));root.append(acts,el("p","",t.self))}
+Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;Array.from(r.children).forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});if(done)list()},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
+const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;list();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
+if(done)list();}
+function list(){const t=UI[lang],i=lang==="es"?2:1;document.getElementById("result")?.remove();const out=el("div");out.id="result";root.append(out);const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";out.append(h);
+D.filter(d=>!d[0]||ans[d[0]]).forEach(d=>{const [title,how]=d[i];const c=el("div","doc");c.append(el("h3","","✓ "+title),el("p","",t.how+how));const a=btn(t.ask,null);a.dataset.aiAsk=(lang==="es"?"¿Cómo consigo esto para mis impuestos?: ":"How do I get this for my taxes?: ")+title;a.dataset.lang=lang;const c2=chosen();if(c2&&c2!=="en"&&c2!=="es"){const n=Array.from(menu.options).find(o=>o.value===c2);a.dataset.aiAsk+=" Answer in "+(n?n.text:c2)+"."}c.append(a);out.append(c)});
+out.append(el("p","warn",t.note));const acts=el("div","actions");const call=el("a","button main",t.call);call.href="tel:+19175300000";acts.append(call,btn(t.print,()=>window.print()),btn(t.again,()=>{Object.keys(ans).forEach(k=>delete ans[k]);done=false;paint();scrollTo(0,0)}));out.append(acts,el("p","",t.self))}
 paint();
 })();
