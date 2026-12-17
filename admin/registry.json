@@ -1,0 +1,989 @@
+[
+  {
+    "id": ".gitignore",
+    "category": "Infrastructure",
+    "name": ".gitignore",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": ".nojekyll",
+    "category": "Infrastructure",
+    "name": ".nojekyll",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": ".npmrc",
+    "category": "Infrastructure",
+    "name": ".npmrc",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": ".openai/hosting.json",
+    "category": "Infrastructure",
+    "name": ".openai/hosting.json",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "CNAME",
+    "category": "Infrastructure",
+    "name": "CNAME",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "README.md",
+    "category": "Infrastructure",
+    "name": "README.md",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "about.html",
+    "category": "Pages",
+    "name": "about.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/about.html"
+  },
+  {
+    "id": "app/chatgpt-auth.ts",
+    "category": "Infrastructure",
+    "name": "app/chatgpt-auth.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "app/globals.css",
+    "category": "Infrastructure",
+    "name": "app/globals.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "app/layout.tsx",
+    "category": "Infrastructure",
+    "name": "app/layout.tsx",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "app/page.tsx",
+    "category": "Infrastructure",
+    "name": "app/page.tsx",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "build/sites-vite-plugin.ts",
+    "category": "Infrastructure",
+    "name": "build/sites-vite-plugin.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "business-taxes.html",
+    "category": "Pages",
+    "name": "business-taxes.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/business-taxes.html"
+  },
+  {
+    "id": "client-login.html",
+    "category": "Pages",
+    "name": "client-login.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/client-login.html"
+  },
+  {
+    "id": "client-portal/SETUP.md",
+    "category": "Infrastructure",
+    "name": "client-portal/SETUP.md",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "client-portal/worker.js",
+    "category": "Backend",
+    "name": "client-portal/worker.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "contact.html",
+    "category": "Pages",
+    "name": "contact.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/contact.html"
+  },
+  {
+    "id": "db/index.ts",
+    "category": "Infrastructure",
+    "name": "db/index.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "db/schema.ts",
+    "category": "Infrastructure",
+    "name": "db/schema.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "document-preparation.html",
+    "category": "Pages",
+    "name": "document-preparation.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/document-preparation.html"
+  },
+  {
+    "id": "drizzle.config.ts",
+    "category": "Infrastructure",
+    "name": "drizzle.config.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "drizzle/meta/_journal.json",
+    "category": "Infrastructure",
+    "name": "drizzle/meta/_journal.json",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "eslint.config.mjs",
+    "category": "Infrastructure",
+    "name": "eslint.config.mjs",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "examples/d1/app/api/notes/route.ts",
+    "category": "Infrastructure",
+    "name": "examples/d1/app/api/notes/route.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "examples/d1/db/schema.ts",
+    "category": "Infrastructure",
+    "name": "examples/d1/db/schema.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "index.html",
+    "category": "Pages",
+    "name": "index.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/index.html"
+  },
+  {
+    "id": "irs-letters.html",
+    "category": "Pages",
+    "name": "irs-letters.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/irs-letters.html"
+  },
+  {
+    "id": "itin.html",
+    "category": "Pages",
+    "name": "itin.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/itin.html"
+  },
+  {
+    "id": "n400-practice.html",
+    "category": "Pages",
+    "name": "n400-practice.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/n400-practice.html"
+  },
+  {
+    "id": "next.config.ts",
+    "category": "Infrastructure",
+    "name": "next.config.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "notary-services.html",
+    "category": "Pages",
+    "name": "notary-services.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/notary-services.html"
+  },
+  {
+    "id": "package-lock.json",
+    "category": "Infrastructure",
+    "name": "package-lock.json",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "package.json",
+    "category": "Infrastructure",
+    "name": "package.json",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "postcss.config.mjs",
+    "category": "Infrastructure",
+    "name": "postcss.config.mjs",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-about.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-about.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-biz.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-biz.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-contact.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-contact.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-docs.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-docs.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-index.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-index.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-irs.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-irs.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-itin.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-itin.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-n400.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-n400.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-notary.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-notary.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-quickbooks.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-quickbooks.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-selfemp.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-selfemp.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-services.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-services.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-tax.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-tax.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-translation.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-translation.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/bg-updates.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/bg-updates.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face10.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face10.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face11.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face11.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face12.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face12.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face13.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face13.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face14.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face14.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face7.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face7.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face8.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face8.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/face9.jpg",
+    "category": "Visual assets",
+    "name": "public/3d/face9.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person10.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person10.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person11.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person11.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person12.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person12.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person13.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person13.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person14.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person14.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person7.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person7.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person8.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person8.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/3d/person9.webp",
+    "category": "Visual assets",
+    "name": "public/3d/person9.webp",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/agent.css",
+    "category": "Interface assets",
+    "name": "public/agent.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/agent.js",
+    "category": "Interface assets",
+    "name": "public/agent.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/bg-boardroom.svg",
+    "category": "Interface assets",
+    "name": "public/bg-boardroom.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/bg-lake-office.svg",
+    "category": "Interface assets",
+    "name": "public/bg-lake-office.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/bg-nature-office.svg",
+    "category": "Interface assets",
+    "name": "public/bg-nature-office.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/bg-technology.svg",
+    "category": "Interface assets",
+    "name": "public/bg-technology.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/boriken-logo.png",
+    "category": "Interface assets",
+    "name": "public/boriken-logo.png",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/boriken-logo.svg",
+    "category": "Interface assets",
+    "name": "public/boriken-logo.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/boriken-original-logo.svg",
+    "category": "Interface assets",
+    "name": "public/boriken-original-logo.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/checklist.js",
+    "category": "Interface assets",
+    "name": "public/checklist.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/favicon.svg",
+    "category": "Interface assets",
+    "name": "public/favicon.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/file.svg",
+    "category": "Interface assets",
+    "name": "public/file.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/footer.css",
+    "category": "Interface assets",
+    "name": "public/footer.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/footer.js",
+    "category": "Interface assets",
+    "name": "public/footer.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/globe.svg",
+    "category": "Interface assets",
+    "name": "public/globe.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/office-bg.css",
+    "category": "Interface assets",
+    "name": "public/office-bg.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/office-bg.js",
+    "category": "Interface assets",
+    "name": "public/office-bg.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/portal.css",
+    "category": "Interface assets",
+    "name": "public/portal.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/portal.js",
+    "category": "Interface assets",
+    "name": "public/portal.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/site-header.css",
+    "category": "Interface assets",
+    "name": "public/site-header.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/site-tools.css",
+    "category": "Interface assets",
+    "name": "public/site-tools.css",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/site-tools.js",
+    "category": "Interface assets",
+    "name": "public/site-tools.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/social/facebook-f.svg",
+    "category": "Interface assets",
+    "name": "public/social/facebook-f.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/social/instagram.svg",
+    "category": "Interface assets",
+    "name": "public/social/instagram.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/social/linkedin-in.svg",
+    "category": "Interface assets",
+    "name": "public/social/linkedin-in.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/social/x-twitter.svg",
+    "category": "Interface assets",
+    "name": "public/social/x-twitter.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/vendor/qrcode.js",
+    "category": "Interface assets",
+    "name": "public/vendor/qrcode.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/video/office-city.jpg",
+    "category": "Interface assets",
+    "name": "public/video/office-city.jpg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/video/office-city.mp4",
+    "category": "Interface assets",
+    "name": "public/video/office-city.mp4",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/window.svg",
+    "category": "Interface assets",
+    "name": "public/window.svg",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "quickbooks-accounting.html",
+    "category": "Pages",
+    "name": "quickbooks-accounting.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/quickbooks-accounting.html"
+  },
+  {
+    "id": "scripts/build-verified.sh",
+    "category": "Infrastructure",
+    "name": "scripts/build-verified.sh",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "scripts/install-ci.sh",
+    "category": "Infrastructure",
+    "name": "scripts/install-ci.sh",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "scripts/sites-env.sh",
+    "category": "Infrastructure",
+    "name": "scripts/sites-env.sh",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "scripts/validate-artifact.sh",
+    "category": "Infrastructure",
+    "name": "scripts/validate-artifact.sh",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "self-employed-taxes.html",
+    "category": "Pages",
+    "name": "self-employed-taxes.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/self-employed-taxes.html"
+  },
+  {
+    "id": "services.html",
+    "category": "Pages",
+    "name": "services.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/services.html"
+  },
+  {
+    "id": "tax-assistant/worker.js",
+    "category": "Backend",
+    "name": "tax-assistant/worker.js",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "tax-preparation.html",
+    "category": "Pages",
+    "name": "tax-preparation.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/tax-preparation.html"
+  },
+  {
+    "id": "tax-updates.html",
+    "category": "Pages",
+    "name": "tax-updates.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/tax-updates.html"
+  },
+  {
+    "id": "tests/rendered-html.test.mjs",
+    "category": "Infrastructure",
+    "name": "tests/rendered-html.test.mjs",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "translation-services.html",
+    "category": "Pages",
+    "name": "translation-services.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/translation-services.html"
+  },
+  {
+    "id": "tsconfig.json",
+    "category": "Infrastructure",
+    "name": "tsconfig.json",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "vite.config.ts",
+    "category": "Infrastructure",
+    "name": "vite.config.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "what-do-i-need.html",
+    "category": "Pages",
+    "name": "what-do-i-need.html",
+    "status": "Unverified",
+    "url": "https://carlosolivencia.com/what-do-i-need.html"
+  },
+  {
+    "id": "worker/index.ts",
+    "category": "Backend",
+    "name": "worker/index.ts",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "claude",
+    "category": "AI",
+    "name": "Claude API",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "elevenlabs",
+    "category": "Voice",
+    "name": "ElevenLabs",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "resend",
+    "category": "Email",
+    "name": "Resend",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "translate",
+    "category": "Language",
+    "name": "Google Translate",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "speech",
+    "category": "Voice",
+    "name": "Browser speech recognition and synthesis",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "proconnect",
+    "category": "Tax",
+    "name": "ProConnect integration",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "estimate",
+    "category": "Tax",
+    "name": "Price estimate",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "uploads",
+    "category": "Client",
+    "name": "Secure document uploads",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "return-status",
+    "category": "Client",
+    "name": "Return status",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "self-file",
+    "category": "Tax",
+    "name": "Self preparation",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "lip-sync",
+    "category": "Avatar",
+    "name": "Precise lip synchronization",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "tax-feed",
+    "category": "Tax",
+    "name": "Automatic tax updates",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "avatar-7",
+    "category": "Avatar",
+    "name": "Avatar 7",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-8",
+    "category": "Avatar",
+    "name": "Avatar 8",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-9",
+    "category": "Avatar",
+    "name": "Avatar 9",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-10",
+    "category": "Avatar",
+    "name": "Avatar 10",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-11",
+    "category": "Avatar",
+    "name": "Avatar 11",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-12",
+    "category": "Avatar",
+    "name": "Avatar 12",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-13",
+    "category": "Avatar",
+    "name": "Avatar 13",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "avatar-14",
+    "category": "Avatar",
+    "name": "Avatar 14 — Carlos",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/tax-pricing.js",
+    "category": "Tax",
+    "name": "2026 fee pricing engine",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/tax-estimate.js",
+    "category": "Tax",
+    "name": "Tax estimate interface",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/tax-estimate.css",
+    "category": "Interface assets",
+    "name": "Tax estimate styling",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "estimate-email",
+    "category": "Email",
+    "name": "Automatic estimate emails — PR 3",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "intuit-link",
+    "category": "Tax",
+    "name": "Intuit Link secure document handoff — PR 4",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "return-workflow",
+    "category": "Client",
+    "name": "Staff-managed return tracker — PR 4",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "admin-audit",
+    "category": "Infrastructure",
+    "name": "Administrator audit viewer",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "admin-backup",
+    "category": "Infrastructure",
+    "name": "Manual register JSON backup",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "monitor-alerts",
+    "category": "Infrastructure",
+    "name": "Scheduled failure email alerts",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "ai-config",
+    "category": "AI",
+    "name": "Versioned assistant configuration proposals",
+    "status": "Pending",
+    "url": null
+  }
+]
