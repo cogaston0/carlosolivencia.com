@@ -1,0 +1,50 @@
+/* "What do I need?" questions and personal list of tax papers. Nothing typed, nothing saved or sent. */
+(()=>{"use strict";
+const UI={en:{h:"What do I need for my taxes?",intro:"Tap your answers. You will get your own list, and where to get each paper. For your 2026 tax return (filed in 2027).",safe:"We never ask for your Social Security, ITIN or bank numbers. Your answers are not saved.",yes:"Yes",no:"No",go:"Show my list",need:"Please answer every question.",list:"Your list",how:"How to get it: ",ask:"Ask the assistant",call:"Do my taxes for me: 917-530-0000",print:"Print my list",again:"Start over",self:"Prepare it myself online: coming soon.",note:"This is a starting list. Your situation may need more papers."},
+es:{h:"¿Qué necesito para mis impuestos?",intro:"Toque sus respuestas. Recibirá su propia lista y dónde conseguir cada papel. Para su declaración de 2026 (se presenta en 2027).",safe:"Nunca le pedimos números de Seguro Social, ITIN ni de banco. Sus respuestas no se guardan.",yes:"Sí",no:"No",go:"Ver mi lista",need:"Conteste todas las preguntas.",list:"Su lista",how:"Cómo conseguirlo: ",ask:"Preguntar al asistente",call:"Háganme los impuestos: 917-530-0000",print:"Imprimir mi lista",again:"Empezar de nuevo",self:"Prepararlos yo mismo en línea: pronto.",note:"Esta es una lista inicial. Su caso puede necesitar más papeles."}};
+/* each question: id, English, Spanish */
+const Q=[["job","Did you work for an employer who paid you a W-2?","¿Trabajó para un patrono que le da un W-2?"],
+["self","Did you work for yourself (gig, cash, 1099, own business)?","¿Trabajó por su cuenta (apps, efectivo, 1099, negocio propio)?"],
+["unemp","Did you get unemployment money?","¿Cobró desempleo?"],
+["ss","Did you get Social Security or a pension?","¿Recibió Seguro Social o una pensión?"],
+["bank","Did you earn bank interest or sell stocks or crypto?","¿Ganó intereses del banco o vendió acciones o criptomonedas?"],
+["kids","Do you have children or other people you support?","¿Tiene hijos u otras personas que mantiene?"],
+["care","Did you pay for child care or after-school?","¿Pagó cuido de niños o programa después de la escuela?"],
+["school","Did you or a dependent pay for college?","¿Usted o un dependiente pagó universidad?"],
+["market","Did you have health insurance from the Marketplace (NY State of Health or HealthCare.gov)?","¿Tuvo seguro médico del Mercado (NY State of Health o HealthCare.gov)?"],
+["rent","Do you pay rent?","¿Paga renta?"],
+["home","Do you own your home?","¿Es dueño de su casa?"],
+["itin","Does anyone on the return need an ITIN (no Social Security number)?","¿Alguien en la declaración necesita un ITIN (no tiene Seguro Social)?"]];
+/* each paper: when, [title, how] English, [title, how] Spanish */
+const D=[
+["",["Photo ID","Driver license, state ID or passport that is not expired."],["Identificación con foto","Licencia, identificación estatal o pasaporte vigente."]],
+["",["Social Security cards or ITIN letters for everyone on the return","Lost a card? Ask for a new one at ssa.gov or a Social Security office."],["Tarjetas de Seguro Social o cartas de ITIN de todos","¿La perdió? Pida otra en ssa.gov o en una oficina del Seguro Social."]],
+["",["Last year's tax return","Ask whoever prepared it, or get a free transcript at irs.gov/account."],["La declaración del año pasado","Pídala a quien la preparó, o saque una transcripción gratis en irs.gov/account."]],
+["",["Bank information for your refund","Look at a check or your bank's app. Do not type it here."],["Datos del banco para su reembolso","Mire un cheque o la aplicación del banco. No los escriba aquí."]],
+["job",["W-2 from each job","Your employer must give it to you by early February. Ask payroll, even if you no longer work there."],["W-2 de cada trabajo","El patrono debe dárselo a principios de febrero. Pídalo en nómina, aunque ya no trabaje allí."]],
+["job",["Last pay stub of 2026, if you earned tips or overtime","Ask payroll or download it. Tips and overtime may lower your tax."],["Último talón de pago de 2026, si tuvo propinas u horas extra","Pídalo en nómina o descárguelo. Propinas y horas extra pueden bajar su impuesto."]],
+["self",["1099 forms (1099-NEC, 1099-K, 1099-MISC)","Ask whoever paid you, or download them from the app (Uber, DoorDash, PayPal and others)."],["Formularios 1099 (1099-NEC, 1099-K, 1099-MISC)","Pídalos a quien le pagó, o bájelos de la aplicación (Uber, DoorDash, PayPal y otras)."]],
+["self",["List of business income and expenses, with miles driven","Use bank statements, receipts and a mileage log."],["Lista de ingresos y gastos del negocio, con las millas","Use estados de banco, recibos y un registro de millas."]],
+["unemp",["Form 1099-G (unemployment)","Sign in to your account at the New York Department of Labor (dol.ny.gov), or your state's office."],["Formulario 1099-G (desempleo)","Entre a su cuenta del Departamento del Trabajo de Nueva York (dol.ny.gov) o de su estado."]],
+["ss",["SSA-1099 and pension 1099-R","Social Security: ssa.gov/myaccount. Pension: call the company that pays you."],["SSA-1099 y 1099-R de la pensión","Seguro Social: ssa.gov/myaccount. Pensión: llame a quien le paga."]],
+["bank",["1099-INT, 1099-DIV, 1099-B or 1099-DA","Download them from your bank, broker or crypto app."],["1099-INT, 1099-DIV, 1099-B o 1099-DA","Bájelos de su banco, corredor o aplicación de criptomonedas."]],
+["kids",["Proof each child or dependent lived with you","A school, doctor or agency letter showing the name and your address."],["Prueba de que cada hijo o dependiente vivió con usted","Carta de la escuela, médico o agencia con el nombre y su dirección."]],
+["care",["Child care provider's name, address, tax number and amount paid","Ask the provider for a year-end statement."],["Nombre, dirección, número de impuestos y pago al cuido","Pida al proveedor un resumen del año."]],
+["school",["Form 1098-T and receipts for books","Download it from the college's student website."],["Formulario 1098-T y recibos de libros","Bájelo de la página de estudiante de la universidad."]],
+["market",["Form 1095-A","Sign in to your NY State of Health or HealthCare.gov account. Without it your return can be held up."],["Formulario 1095-A","Entre a su cuenta de NY State of Health o HealthCare.gov. Sin él su declaración puede atrasarse."]],
+["rent",["How much rent you paid and your landlord's name","Use receipts, money order stubs or bank records."],["Cuánto pagó de renta y el nombre del casero","Use recibos, talones de giros o estados de banco."]],
+["home",["Form 1098 (mortgage interest) and property tax bills","Your mortgage company's website, and your city or county tax office."],["Formulario 1098 (intereses hipotecarios) y recibos de impuesto de propiedad","La página del banco de su hipoteca y la oficina de impuestos."]],
+["itin",["Passport for each person who needs an ITIN","Get or renew it at that country's consulate. Carlos is an IRS Certified Acceptance Agent: he can verify it and prepare Form W-7."],["Pasaporte de cada persona que necesita ITIN","Sáquelo o renuévelo en el consulado de ese país. Carlos es Agente Certificado de Aceptación del IRS: puede verificarlo y preparar el W-7."]]];
+const root=document.getElementById("quiz"),ans={};let lang=(navigator.language||"en").startsWith("es")?"es":"en",done=false;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
+function paint(){const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;
+const l=el("div","langs");[["en","English"],["es","Español"]].forEach(([k,n])=>l.append(btn(n,()=>{lang=k;paint()},lang===k?"on":"")));
+root.append(l,el("h1","",t.h),el("p","",t.intro),el("p","warn",t.safe));
+Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;const y=scrollY;paint();scrollTo(0,y)},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
+const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;paint();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
+if(!done)return;const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";root.append(h);
+D.filter(d=>!d[0]||ans[d[0]]).forEach(d=>{const [title,how]=d[i];const c=el("div","doc");c.append(el("h3","","✓ "+title),el("p","",t.how+how));const a=btn(t.ask,null);a.dataset.aiAsk=(lang==="es"?"¿Cómo consigo esto para mis impuestos?: ":"How do I get this for my taxes?: ")+title;a.dataset.lang=lang;c.append(a);root.append(c)});
+root.append(el("p","warn",t.note));const acts=el("div","actions");const call=el("a","button main",t.call);call.href="tel:+19175300000";acts.append(call,btn(t.print,()=>window.print()),btn(t.again,()=>{Object.keys(ans).forEach(k=>delete ans[k]);done=false;paint();scrollTo(0,0)}));root.append(acts,el("p","",t.self))}
+paint();
+})();

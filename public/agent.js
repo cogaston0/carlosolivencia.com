@@ -103,6 +103,6 @@ $(".ai-sound").onclick=e=>{sound=!sound;e.currentTarget.textContent=sound?"🔊"
 $("form").onsubmit=e=>{e.preventDefault();ask(input.value)};
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$(".ai-mic");
 if(!Rec)mic.hidden=true;else mic.onclick=()=>{if(rec){rec.stop();return}quiet();rec=new Rec();rec.lang=lang==="es"?"es-US":"en-US";rec.onresult=e=>ask(e.results[0][0].transcript);rec.onend=()=>{rec=null;mic.classList.remove("live")};mic.classList.add("live");rec.start()};
-document.addEventListener("click",e=>{if(e.target.closest("[data-ai-open]")){e.preventDefault();show()}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ai-ask]");if(b){e.preventDefault();if(b.dataset.lang&&b.dataset.lang!==lang){lang=b.dataset.lang;paint()}show();ask(b.dataset.aiAsk);return}if(e.target.closest("[data-ai-open]")){e.preventDefault();show()}});
 paint();
 })();
