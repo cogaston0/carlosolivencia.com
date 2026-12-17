@@ -50,11 +50,36 @@ menu.onchange=()=>{const c=menu.value,top=document.getElementById("siteLanguageS
 document.addEventListener("change",e=>{if(e.target.id!=="siteLanguageSelect"||!e.target.value)return;const next=pick(e.target.value);if(next!==lang){lang=next;paint()}});
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
-function paint(){const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;const box=root.closest("main");box.classList.toggle("notranslate",lang==="es");box.setAttribute("translate",lang==="es"?"no":"yes");
+/* Answer by voice: the page reads each question and listens for yes or no, in the language on screen. */
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const V={en:{start:"🎤 Answer by voice",stop:"⏹ Stop",listen:"Listening… say yes or no.",again:"I did not catch that. Say yes or no.",tap:"Tap the answer, or tap the microphone to try again.",note:"Your phone or browser's voice service hears what you say."},
+es:{start:"🎤 Contestar hablando",stop:"⏹ Parar",listen:"Escuchando… diga sí o no.",again:"No le entendí. Diga sí o no.",tap:"Toque la respuesta, o toque el micrófono para probar otra vez.",note:"El servicio de voz de su teléfono o navegador escucha lo que dice."}};
+let talking=false,rec=null,run=0;
+const speechCode=()=>{if(lang==="es")return"es-US";const c=chosen();return !c||c==="en"?"en-US":c==="iw"?"he":c};
+function hush(){talking=false;run++;rec?.abort();rec=null;window.speechSynthesis?.cancel();root.querySelectorAll(".q").forEach(q=>q.classList.remove("now"));const b=root.querySelector(".mic");if(b)b.textContent=V[lang].start}
+const say=text=>new Promise(done=>{const ss=window.speechSynthesis;if(!ss)return done();const u=new SpeechSynthesisUtterance(text);u.lang=speechCode();window.femaleVoice?.(u);let over=false;const end=()=>{if(!over){over=true;done()}};u.onend=u.onerror=end;setTimeout(end,3000+text.length*120);ss.cancel();ss.speak(u)});
+const hear=()=>new Promise(done=>{let heard=[],err="";rec=new Rec();rec.lang=speechCode();rec.maxAlternatives=4;rec.onresult=e=>{heard=Array.from(e.results[0],a=>a.transcript)};rec.onerror=e=>{err=e.error};rec.onend=()=>done({heard,err});try{rec.start()}catch(e){done({heard,err:"start"})}});
+/* yes/no words: the English and Spanish ones plus whatever the two buttons say after translation */
+function meaning(heard,yesBtn,noBtn){const clean=t=>t.toLowerCase().replace(/[.,!?¿¡。，！？]/g," ").trim();
+const has=(t,w)=>/[\u0E00-\u0E7F\u3040-\u30ff\u3400-\u9fff]/.test(w)?t.includes(w):(" "+t+" ").includes(" "+w+" ");
+const yes=["yes","yeah","yep","sí",clean(yesBtn.innerText)],no=["no","nope",clean(noBtn.innerText)];
+for(const raw of heard){const t=clean(raw);if(no.some(w=>w&&has(t,w)))return false;if(yes.some(w=>w&&has(t,w)))return true}return null}
+async function voiceRun(){talking=true;const mine=++run,status=()=>root.querySelector(".heard");root.querySelector(".mic").textContent=V[lang].stop;
+const rows=Array.from(root.querySelectorAll(".q"));
+for(let n=0;n<rows.length;n++){if(Q[n][0] in ans)continue;const row=rows[n];row.classList.add("now");row.scrollIntoView({behavior:"smooth",block:"center"});const [y,no]=row.querySelectorAll("button");let got=null;
+for(let go=0;go<2&&got===null;go++){status().textContent="";await say((go?root.querySelector(".retry").innerText+" ":"")+row.querySelector("b").innerText);if(mine!==run)return;
+root.querySelector(".listening").hidden=false;const r=await hear();if(mine!==run)return;root.querySelector(".listening").hidden=true;
+if(r.err&&r.err!=="no-speech")break;got=meaning(r.heard,y,no)}
+if(got===null){hush();root.querySelector(".listening").hidden=true;root.querySelector(".tapit").hidden=false;return}
+row.classList.remove("now");(got?y:no).click()}
+hush();root.querySelector(".actions.show button").click()}
+function paint(){hush();const t=UI[lang],i=lang==="es"?2:1;root.textContent="";root.lang=lang;const box=root.closest("main");box.classList.toggle("notranslate",lang==="es");box.setAttribute("translate",lang==="es"?"no":"yes");
 const l=el("div","langs");l.append(menu);
 root.append(l,el("h1","",t.h),el("p","",t.intro),el("p","warn",t.safe));
+if(Rec){const v=V[lang],box=el("div","voice");const mic=btn(v.start,()=>{if(talking){hush();box.querySelectorAll(".listening,.tapit").forEach(x=>x.hidden=true);return}box.querySelector(".tapit").hidden=true;voiceRun()},"mic");
+const line=(cls,text)=>{const p=el("p",cls,text);p.hidden=true;return p};box.append(mic,line("listening",v.listen),line("tapit",v.tap),el("p","retry",v.again),el("p","heard"),el("p","small",v.note));root.append(box)}
 Q.forEach(q=>{const box=el("div","q");box.append(el("b","",q[i]));const r=el("div","answers");[[true,t.yes],[false,t.no]].forEach(([v,n])=>{const b=btn(n,()=>{ans[q[0]]=v;Array.from(r.children).forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});if(done)list()},ans[q[0]]===v?"on":"");b.setAttribute("aria-pressed",ans[q[0]]===v);r.append(b)});box.append(r);root.append(box)});
-const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;list();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
+const msg=el("p");msg.setAttribute("role","alert");const go=el("div","actions show");go.append(btn(t.go,()=>{if(Q.some(q=>!(q[0] in ans))){msg.textContent=t.need;return}done=true;list();document.getElementById("myList").scrollIntoView({behavior:"smooth"})},"on"));root.append(go,msg);
 if(done)list();}
 function list(){const t=UI[lang],i=lang==="es"?2:1;document.getElementById("result")?.remove();const out=el("div");out.id="result";root.append(out);const h=el("h2","",t.list);h.id="myList";h.style.scrollMarginTop="100px";out.append(h);
 D.filter(d=>!d[0]||ans[d[0]]).forEach(d=>{const [title,how]=d[i];const c=el("div","doc");c.append(el("h3","","✓ "+title),el("p","",t.how+how));const a=btn(t.ask,null);a.dataset.aiAsk=(lang==="es"?"¿Cómo consigo esto para mis impuestos?: ":"How do I get this for my taxes?: ")+title;a.dataset.lang=lang;const c2=chosen();if(c2&&c2!=="en"&&c2!=="es"){const n=Array.from(menu.options).find(o=>o.value===c2);a.dataset.aiAsk+=" Answer in "+(n?n.text:c2)+"."}c.append(a);out.append(c)});
