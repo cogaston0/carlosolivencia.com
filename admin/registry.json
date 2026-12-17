@@ -915,5 +915,75 @@
     "name": "Avatar 14 — Carlos",
     "status": "Unverified",
     "url": null
+  },
+  {
+    "id": "public/tax-pricing.js",
+    "category": "Tax",
+    "name": "2026 fee pricing engine",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/tax-estimate.js",
+    "category": "Tax",
+    "name": "Tax estimate interface",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "public/tax-estimate.css",
+    "category": "Interface assets",
+    "name": "Tax estimate styling",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "estimate-email",
+    "category": "Email",
+    "name": "Automatic estimate emails — PR 3",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "intuit-link",
+    "category": "Tax",
+    "name": "Intuit Link secure document handoff — PR 4",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "return-workflow",
+    "category": "Client",
+    "name": "Staff-managed return tracker — PR 4",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "admin-audit",
+    "category": "Infrastructure",
+    "name": "Administrator audit viewer",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "admin-backup",
+    "category": "Infrastructure",
+    "name": "Manual register JSON backup",
+    "status": "Unverified",
+    "url": null
+  },
+  {
+    "id": "monitor-alerts",
+    "category": "Infrastructure",
+    "name": "Scheduled failure email alerts",
+    "status": "Pending",
+    "url": null
+  },
+  {
+    "id": "ai-config",
+    "category": "AI",
+    "name": "Versioned assistant configuration proposals",
+    "status": "Pending",
+    "url": null
   }
 ]

@@ -16,3 +16,6 @@ Development-only initial implementation. The public site and existing voice file
 - ProConnect, price estimate, secure uploads and return tracking require separate implementation and privacy review.
 - GitHub history and PR links are read-only navigation. Publishing automation requires scoped credentials, approvals and rollback; not enabled.
 - Add audit log viewer, monitoring alerts, cost tracking and backup/restore after baseline deployment.
+
+## Additional modules
+Audit viewer shows latest 100 actions without actor emails. JSON export includes register records, not client data or audit log; it is a manual backup, not automated recovery. Optional daily availability alerts require RESEND_API_KEY, ALERT_FROM and ALERT_TO; verify provider acceptance and recipient. Only HTTP availability is tested. Assistant assignments are read-only; editing requires reviewed changes to existing source. No automatic publishing, paid API probes, self-filing or direct ProConnect synchronization enabled. Review concurrent changes before merging.
