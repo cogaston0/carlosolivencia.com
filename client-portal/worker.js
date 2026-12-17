@@ -74,7 +74,10 @@ async function allow(db, key, max) {
   return row.n <= max;
 }
 
+const returnStates=new Set(["none","received","invited","documents","review","signature","filed","accepted","action"]);
 const routes = {
+  async "GET /me/return-status"({db,me}){if(!me||me.pending||me.staff)return [{error:"signin"},401];const row=await db.prepare("SELECT status FROM tax_workflow WHERE user_id=? AND tax_year=2026").bind(me.id).first();return [{status:row?.status||"none"}]},
+  async "POST /staff/return-status"({env,db,me,body}){if(!me?.staff)return [{error:"staff"},403];if(!Number.isSafeInteger(body.id)||!returnStates.has(body.status))return [{error:"fields"},400];const user=await db.prepare("SELECT id,email FROM users WHERE id=? AND active=1 AND pending=0").bind(body.id).first();if(!user||staffList(env).includes(user.email))return [{error:"missing"},404];await db.batch([db.prepare("INSERT INTO tax_workflow(user_id,tax_year,status,updated_at) VALUES(?,2026,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,tax_year) DO UPDATE SET status=excluded.status,updated_at=CURRENT_TIMESTAMP").bind(user.id,body.status),db.prepare("INSERT INTO tax_workflow_audit(user_id,tax_year,status,actor_id) VALUES(?,2026,?,?)").bind(user.id,body.status,me.id)]);return [{ok:true}]},
   // Step 1: email a code. New people get one too: that is how an account is created.
   async "POST /auth/start"({ env, db, body, ip, ctx }) {
     const email = cleanEmail(body.email);
@@ -170,7 +173,7 @@ const routes = {
   async "GET /staff/clients"({ env, db, me }) {
     if (!me?.staff) return [{ error: "staff" }, 403];
     const staff = staffList(env);
-    const { results } = await db.prepare("SELECT id, name, email, lang, active, enrolled, pending FROM users ORDER BY pending DESC, name COLLATE NOCASE").all();
+    const { results } = await db.prepare("SELECT u.id,u.name,u.email,u.lang,u.active,u.enrolled,u.pending,w.status AS return_status FROM users u LEFT JOIN tax_workflow w ON u.id=w.user_id AND w.tax_year=2026 ORDER BY u.pending DESC,u.name COLLATE NOCASE").all();
     return [{ clients: results.filter((u) => !staff.includes(u.email)) }];
   },
   async "POST /staff/add"({ env, db, me, body }) {
@@ -193,7 +196,7 @@ const routes = {
       remove: "DELETE FROM users WHERE id = ?",
     };
     if (!Object.hasOwn(sql, body.action)) return [{ error: "action" }, 400];
-    await db.prepare(sql[body.action]).bind(user.id).run();
+    if(body.action==="remove"){await db.batch([db.prepare("DELETE FROM tax_workflow WHERE user_id=?").bind(user.id),db.prepare("DELETE FROM tax_workflow_audit WHERE user_id=?").bind(user.id),db.prepare(sql[body.action]).bind(user.id)])}else await db.prepare(sql[body.action]).bind(user.id).run();
     if (body.action === "approve" && user.pending) {
       ctx.waitUntil(sendMail(env, user.email, user.lang === "es" ? "Su cuenta fue aprobada" : "Your account is approved",
         (user.lang === "es" ? "Su cuenta fue aprobada. Entre en " : "Your account is approved. Sign in at ") + "https://carlosolivencia.com/client-login.html"));
@@ -236,7 +239,7 @@ export default {
     try {
       const db = env.DB;
       if (!ready) {
-        await db.batch(TABLES.map((q) => db.prepare(q)));
+        await db.batch([...TABLES,"CREATE TABLE IF NOT EXISTS tax_workflow(user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,tax_year))","CREATE TABLE IF NOT EXISTS tax_workflow_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"].map(q=>db.prepare(q)));
         // Adds the approval column to a database made by the first version.
         await db.prepare("ALTER TABLE users ADD COLUMN pending INTEGER NOT NULL DEFAULT 0").run()
           .catch((e) => { if (!/duplicate column/i.test(e.message)) throw e; });
