@@ -74,7 +74,56 @@ async function allow(db, key, max) {
   return row.n <= max;
 }
 
-const returnStates=new Set(["none","received","invited","documents","review","signature","filed","accepted","action"]);
+const returnStates=new Set(["none","received","requested","documents","review","signature","filed","accepted","action"]);
+
+// Document intake is intentionally staging-only. No production upload or retrieval is enabled.
+const docTypes = new Set(["w2","1099","identity","business","other"]);
+const docAccess = me => !!me && !me.pending && !!me.enrolled;
+const docId = v => typeof v === "string" && /^[a-f0-9]{32}$/.test(v);
+const MAX_DOC = 5 * 1024 * 1024;
+function fileType(a) {
+  if(a.length>=5 && a[0]===37 && a[1]===80 && a[2]===68 && a[3]===70 && a[4]===45)return "application/pdf";
+  if(a.length>=8 && [137,80,78,71,13,10,26,10].every((v,i)=>a[i]===v))return "image/png";
+  if(a.length>=3 && a[0]===255 && a[1]===216 && a[2]===255)return "image/jpeg";
+  return "";
+}
+async function docAudit(db,id,actor,event){await db.prepare("INSERT INTO document_audit(document_id,actor_id,event) VALUES(?,?,?)").bind(id,actor,event).run()}
+async function documentRoute({request,env,db,me,reply,headers,path}) {
+  if(env.DOCUMENT_MODE!=="synthetic-staging" || env.TEST_ORIGIN!=="http://localhost:8787" || new URL(request.url).hostname==="client-portal.facesmart.workers.dev" || !env.DOCUMENTS)return reply({error:"disabled"},503);
+  if(!docAccess(me))return reply({error:"signin"},401);
+  if(!(await allow(db,"docs:"+me.id,30)))return reply({error:"wait"},429);
+  if(request.method==="GET" && path==="/documents"){
+    const year=Number(new URL(request.url).searchParams.get("year"));
+    if(!Number.isInteger(year)||year<2020||year>2026)return reply({error:"fields"},400);
+    const client=me.staff?Number(new URL(request.url).searchParams.get("client")):me.id;
+    if(!Number.isSafeInteger(client)||client<1)return reply({error:"fields"},400);
+    const {results}=await db.prepare("SELECT id,tax_year,category,mime,size,status,created_at FROM tax_documents WHERE user_id=? AND tax_year=? ORDER BY created_at DESC LIMIT 100").bind(client,year).all();
+    return reply({documents:results});
+  }
+  if(request.method==="POST" && path==="/documents/upload"){
+    if(me.staff)return reply({error:"staff"},403);
+    const year=Number(request.headers.get("X-Tax-Year")),category=request.headers.get("X-Document-Category");
+    if(!Number.isInteger(year)||year<2020||year>2026||!docTypes.has(category))return reply({error:"fields"},400);
+    const declared=request.headers.get("Content-Length");
+    if(declared!==null && (!/^\d+$/.test(declared)||Number(declared)>MAX_DOC))return reply({error:"size"},413);
+    if(!request.body)return reply({error:"fields"},400);
+    const reader=request.body.getReader(), chunks=[];let total=0;
+    for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_DOC){await reader.cancel();return reply({error:"size"},413)}chunks.push(value)}
+    const data=new Uint8Array(total);let offset=0;for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.byteLength}
+    const mime=fileType(data);if(!mime||request.headers.get("Content-Type")!==mime)return reply({error:"type"},415);
+    const id=token().slice(0,32),key="quarantine/"+id;
+    // Reserve metadata before storing. Unfinished records cannot be released or downloaded.
+    await db.batch([db.prepare("INSERT INTO tax_documents(id,user_id,tax_year,category,mime,size,status,object_key) VALUES(?,?,?,?,?,?,'uploading',?)").bind(id,me.id,year,category,mime,total,key),db.prepare("INSERT INTO document_audit(document_id,actor_id,event) VALUES(?,?,'reserved')").bind(id,me.id)]);
+    try{
+      await env.DOCUMENTS.put(key,data,{httpMetadata:{contentType:"application/octet-stream"}});
+      await db.batch([db.prepare("UPDATE tax_documents SET status='quarantined' WHERE id=? AND status='uploading'").bind(id),db.prepare("INSERT INTO document_audit(document_id,actor_id,event) VALUES(?,?,'quarantined')").bind(id,me.id)]);
+    }catch{try{await env.DOCUMENTS.delete(key)}catch{};await db.prepare("UPDATE tax_documents SET status='failed' WHERE id=? AND status='uploading'").bind(id).run();return reply({error:"server"},500)}
+    return reply({id,status:"quarantined"},201);
+  }
+  // Fail closed: no download/release route until trusted scanner integration and review.
+  return reply({error:"missing"},404);
+}
+
 const routes = {
   async "GET /me/return-status"({db,me}){if(!me||me.pending||me.staff)return [{error:"signin"},401];const row=await db.prepare("SELECT status FROM tax_workflow WHERE user_id=? AND tax_year=2026").bind(me.id).first();return [{status:row?.status||"none"}]},
   async "POST /staff/return-status"({env,db,me,body}){if(!me?.staff)return [{error:"staff"},403];if(!Number.isSafeInteger(body.id)||!returnStates.has(body.status))return [{error:"fields"},400];const user=await db.prepare("SELECT id,email FROM users WHERE id=? AND active=1 AND pending=0").bind(body.id).first();if(!user||staffList(env).includes(user.email))return [{error:"missing"},404];await db.batch([db.prepare("INSERT INTO tax_workflow(user_id,tax_year,status,updated_at) VALUES(?,2026,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,tax_year) DO UPDATE SET status=excluded.status,updated_at=CURRENT_TIMESTAMP").bind(user.id,body.status),db.prepare("INSERT INTO tax_workflow_audit(user_id,tax_year,status,actor_id) VALUES(?,2026,?,?)").bind(user.id,body.status,me.id)]);return [{ok:true}]},
@@ -196,7 +245,7 @@ const routes = {
       remove: "DELETE FROM users WHERE id = ?",
     };
     if (!Object.hasOwn(sql, body.action)) return [{ error: "action" }, 400];
-    if(body.action==="remove"){await db.batch([db.prepare("DELETE FROM tax_workflow WHERE user_id=?").bind(user.id),db.prepare("DELETE FROM tax_workflow_audit WHERE user_id=?").bind(user.id),db.prepare(sql[body.action]).bind(user.id)])}else await db.prepare(sql[body.action]).bind(user.id).run();
+    if(body.action==="remove"){if(await db.prepare("SELECT id FROM tax_documents WHERE user_id=? LIMIT 1").bind(user.id).first())return [{error:"retention"},409];await db.batch([db.prepare("DELETE FROM tax_workflow WHERE user_id=?").bind(user.id),db.prepare("DELETE FROM tax_workflow_audit WHERE user_id=?").bind(user.id),db.prepare(sql[body.action]).bind(user.id)])}else await db.prepare(sql[body.action]).bind(user.id).run();
     if (body.action === "approve" && user.pending) {
       ctx.waitUntil(sendMail(env, user.email, user.lang === "es" ? "Su cuenta fue aprobada" : "Your account is approved",
         (user.lang === "es" ? "Su cuenta fue aprobada. Entre en " : "Your account is approved. Sign in at ") + "https://carlosolivencia.com/client-login.html"));
@@ -228,30 +277,33 @@ export default {
     const sites = env.TEST_ORIGIN ? [...SITES, env.TEST_ORIGIN] : SITES;
     if (!sites.includes(origin)) return new Response("Forbidden", { status: 403 });
     const headers = {
-      "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Tax-Year, X-Document-Category",
       "Access-Control-Allow-Methods": "GET, POST", "Cache-Control": "no-store", Vary: "Origin",
     };
     const reply = (body, status = 200) => Response.json(body, { status, headers });
     if (request.method === "OPTIONS") return new Response(null, { headers });
-    const route = routes[request.method + " " + new URL(request.url).pathname];
-    if (!route) return reply({ error: "missing" }, 404);
+    const path = new URL(request.url).pathname;
+    const isDocument = path === "/documents" || path.startsWith("/documents/");
+    const route = routes[request.method + " " + path];
+    if (!route && !isDocument) return reply({ error: "missing" }, 404);
     if (!env.DB || String(env.DATA_KEY || "").length < 32 || !env.RESEND_API_KEY || !env.MAIL_FROM) return reply({ error: "setup" }, 503);
     try {
       const db = env.DB;
       if (!ready) {
-        await db.batch([...TABLES,"CREATE TABLE IF NOT EXISTS tax_workflow(user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,tax_year))","CREATE TABLE IF NOT EXISTS tax_workflow_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"].map(q=>db.prepare(q)));
+        await db.batch([...TABLES,"CREATE TABLE IF NOT EXISTS tax_documents(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,category TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,status TEXT NOT NULL,object_key TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)","CREATE INDEX IF NOT EXISTS tax_documents_owner ON tax_documents(user_id,tax_year)","CREATE TABLE IF NOT EXISTS document_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,document_id TEXT NOT NULL,actor_id INTEGER NOT NULL,event TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)","CREATE TABLE IF NOT EXISTS tax_workflow(user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(user_id,tax_year))","CREATE TABLE IF NOT EXISTS tax_workflow_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,tax_year INTEGER NOT NULL,status TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"].map(q=>db.prepare(q)));
         // Adds the approval column to a database made by the first version.
         await db.prepare("ALTER TABLE users ADD COLUMN pending INTEGER NOT NULL DEFAULT 0").run()
           .catch((e) => { if (!/duplicate column/i.test(e.message)) throw e; });
         ready = true;
       }
-      const body = request.method === "POST" ? JSON.parse((await request.text()).slice(0, 4000) || "{}") : {};
       const me = await whoIs(env, db, request);
+      if(isDocument) return await documentRoute({request,env,db,me,reply,headers,path});
+      const body = request.method === "POST" ? JSON.parse((await request.text()).slice(0, 4000) || "{}") : {};
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       const [data, status] = await route({ env, db, body, me, ip, ctx });
       return reply(data, status);
     } catch (e) {
-      console.log("portal error", e.message);
+      console.log("portal error");
       return reply({ error: "server" }, 500);
     }
   },

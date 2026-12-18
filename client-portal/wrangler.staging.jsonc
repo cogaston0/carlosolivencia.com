@@ -1,0 +1,9 @@
+{
+  // Local synthetic testing only. Do not deploy this file or bind production resources.
+  "name": "client-portal-synthetic-staging",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "vars": {"DOCUMENT_MODE":"synthetic-staging","TEST_ORIGIN":"http://localhost:8787"},
+  "d1_databases": [{"binding":"DB","database_name":"client-portal-local-synthetic","database_id":"00000000-0000-0000-0000-000000000001"}],
+  "r2_buckets": [{"binding":"DOCUMENTS","bucket_name":"client-portal-local-synthetic"}]
+}
